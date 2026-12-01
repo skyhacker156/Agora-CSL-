@@ -1,14 +1,24 @@
-# CSL-001 market-data feasibility requirements (revision 4, CC-02 candidate)
+# CSL-001 market-data feasibility requirements (revision 5, SUB-002 final amendment)
 
-**Status:** CC-02 candidate under SUB-001. Revision 3 (Claude `ab978b1`) is the CC-01 baseline and is preserved in git history. Not yet pinned. **No Alpaca feasibility data may be collected until this revision is accepted and pinned.**
+**Status:** final bounded amendment under SUB-002. Revision 4 (Claude `40e3150`) is the SUB-002 input. Revisions 3 and 4 are preserved in git history. **PR-6 threshold pending founder authorization (FD17).** No collection until GPT issues the separate execution release. **No Alpaca feasibility data may be collected until this revision is accepted and pinned.**
 **Venue:** Alpaca US crypto v1beta3 (FD03 = Option A, conditional on this document). **Activation: NONE.**
-**Implementation reviewed against:**
-- CC-01 mapping: verified at Codex `87bd46c` (`report_version` 2).
-- CC-02 mapping additionally requires four fields: `bars.timestamp_defective_rows`, `quotes.first_quote_delay_censored`, `implementation_sha256` and `sample_closes_sha256`. Codex proposes them in `38e9707` (`codex/csl001-cc01-audit`). Claude read that commit only; it is not pinned.
-- The CC-02 Codex commit must emit all four fields. A report lacking any of them leaves the dependent requirement UNVERIFIED.
+**Pinned implementation:** Codex **`2e7fc64176638860d479ebaed09271aed27b7beb`** (`codex/csl001-sub001`), **`report_version` 3**.
+- Expected `implementation_sha256` (file bytes as stored in git, LF line endings):
+  - `csl001_alpaca_probe.py`: `2d1691011c21fce122daf573a426eb1ac45b440d7a896904537029dfa5830937`
+  - `csl001_data_probe.py`: `34ded241a51560091a0402f33b10c58b51599897b78b3aced376b1290359871f`
+- These values were computed by Claude from the pinned commit (COMPUTED). All gating fields below were confirmed present in the `report_version` 3 source (OBSERVED, source review).
+- **Windows line endings:** the repository has no `.gitattributes`, and Git for Windows commonly checks files out with CRLF line endings. That changes the hashes (CRLF values would be `e6589db7…` and `ccd48e1f…`). The checkout used for preflight and both runs MUST therefore keep LF bytes, for example `git -c core.autocrlf=false clone …`. The offline plan's `implementation_sha256` MUST equal the LF values above before any collection. A mismatch stops the run (UNVERIFIED).
+- Earlier mappings: CC-01 at `87bd46c` (`report_version` 2), CC-02 candidate at `40e3150`/`2e7fc64`.
 - Every threshold below names the report field it is evaluated on.
 **Requirement inventory:** gating PR-1, PR-2, PR-3, PR-4, PR-4b, PR-5, PR-6, PR-7, PR-8; diagnostics D-1 (= former PR-4a) to D-5.
-**Changes from revision 3 (SUB-001):**
+**Changes from revision 4 (SUB-002):**
+- PR-6 threshold set to 0 changed days (pending FD17).
+- `report_version` 3 referenced.
+- Sample-hash field path corrected to `window.sample_closes_sha256`.
+- Externally anchored seal digest required for both snapshot verification and revision comparison.
+- Codex `2e7fc64` pinned, with its implementation hashes and the Windows LF requirement.
+
+**Changes from revision 3 (SUB-001, revision 4):**
 - SUB-01: PR-6 justification and canonical snapshot custody (§4a).
 - SUB-02: continuous-coverage inference removed (§5).
 - PR-8 controlling metric selected (Codex CC-01 audit finding).
@@ -38,9 +48,9 @@ Each level is assessed separately. A pass at one level never stands in for the n
 
 | Input | Value |
 |---|---|
-| Probe commit | The Codex commit accepted at the CC-02 convergence gate. It must emit the CC-02 fields above; pinned in the acceptance record together with its `report_version` and `implementation_sha256` |
+| Probe commit | `2e7fc64176638860d479ebaed09271aed27b7beb`, `report_version` 3, `implementation_sha256` as pinned above (LF checkout) |
 | Window W | **[2026-09-01T00:00:00Z, 2026-11-30T00:00:00Z)**: 90 days, 25,920 five-minute slots. CLI: `--end 2026-11-30T00:00:00Z --days 90` |
-| Quote samples | **N = 2,000** bar closes, deterministic: close_i = start + (⌊i · 25,920 / 2,000⌋ + 1) · 300 s, for i = 0 … 1,999 (as in `plan()`). No randomness. First close 1788221100 (2026-09-01T00:05:00Z); last 1795993200. SHA-256 of the ordered epoch-second list as compact JSON (`[1788221100,…]`, no spaces): `1afb74e15bc99fd26977a8a0955cd57c0243e75a671d11c8507454e9e4776ed8`. Computed independently by Codex (CC-01 audit) and by Claude (COMPUTED); the two match. |
+| Quote samples | **N = 2,000** bar closes, deterministic: close_i = start + (⌊i · 25,920 / 2,000⌋ + 1) · 300 s, for i = 0 … 1,999 (as in `plan()`). No randomness. First close 1788221100 (2026-09-01T00:05:00Z); last 1795993200. SHA-256 of the ordered epoch-second list as compact JSON (`[1788221100,…]`, no spaces): `1afb74e15bc99fd26977a8a0955cd57c0243e75a671d11c8507454e9e4776ed8`. Computed independently by Codex (CC-01 audit) and by Claude (COMPUTED); the two match. **Report field: `window.sample_closes_sha256`**, which must equal this value, with `window.sample_algorithm = "even-grid-v1"`. The probe also seals `sample-closes.json` and checks it against that field. A run whose `window.sample_closes_sha256` differs is not of record (UNVERIFIED). |
 | Quote request per sample | [close − 120 s, close + 120 s], `sort=asc`, ≤ 4 pages × 1,000 rows |
 | Latencies λ | {0, 10, 60} s. **Gating at λ = 10 s only.** |
 | Validity rules | Prevailing quote = last quote with t ≤ close + λ. Valid if age ≤ 60 s, bid > 0, ask > bid, both sizes > 0, spread ≤ 100 bps |
@@ -78,7 +88,7 @@ Each gating requirement gets exactly one outcome:
 | PR-4 | Missing bars and defect accounting (FPR-03) | `bars.missing_share`, `bars.days_over_20pct_missing`, `bars.missing_runs_over_12`, `bars.raw_defective_rows` | `missing_share` ≤ 0.05 **and** `days_over_20pct_missing` ≤ 3 **and** `missing_runs_over_12` ≤ 3 **and** `bars.raw_defective_rows` ≤ 26 (distinct defective rows) |
 | PR-4b | Quote-derived bar prevalence (accepted; unchanged) | `bars.quote_derived_share`, `bars.majority_derived_share`, `bars.complete_12_bar_windows` | Both shares ≤ 0.50 and `complete_12_bar_windows` > 0 |
 | PR-5 | Quote validity and spread at λ = 10 s (FPR-04) | `quotes.latencies_seconds["10"].coverage`, `quotes.latencies_seconds["10"].spread_bps.p50` | `coverage` ≥ 0.95 **and** `p50` ≤ 25 bps |
-| PR-6 | Revision and snapshot integrity (FPR-05, SUB-01) | Run 2 `revision.changed_days`; both runs' `seal.json` verify; run 2's `implementation_sha256` and `sample_closes_sha256` equal run 1's | Both seals verify **and** implementation and sample identity match **and** the number of changed days ≤ 3. This is a **material relaxation** of revision 2's effective zero-day rule; justification and custody in §4a |
+| PR-6 | Revision and snapshot integrity (SUB-01, SUB-002) | `revision.changed_day_count`, `revision.compared_day_count`, `revision.previous_seal_sha256`; external seal digests of run 1 and run 2 | **(a)** Run 1's snapshot passes `--verify-snapshot` against its externally anchored seal digest; **(b)** run 2 was created with `--revision-of run-01 --expected-seal-sha256 <run 1 anchored digest>`, so `revision.previous_seal_sha256` equals that digest; **(c)** run 2's own snapshot passes `--verify-snapshot` against its anchored digest; **(d)** `compared_day_count` = 90; **(e)** **`changed_day_count` = 0**. Probe source, report version and window identity are enforced by the probe's `compare()`. Any changed day is a FAIL (§4a). **Threshold: GPT-recommended, pending founder authorization (FD17).** Until authorized, PR-6 is UNVERIFIED |
 | PR-7 | Fee provenance (accepted; clarified) | `fees.source_url`, `fees.sha256`, `fees.retrieved_utc`, plus a manual reading of the retained fee response recorded in the review | Fee response retained and the Tier 1 taker value read and recorded. **PR-7 cannot FAIL FD03.** A taker fee other than 25 bps updates v0.2 §5.6 and c_rt. |
 | PR-8 | Timestamp consistency (FPR-06) | `quotes.ordering_violations`, **`bars.timestamp_defective_rows`** (controlling) | `ordering_violations` = 0 **and** `timestamp_defective_rows` ≤ 26 (distinct rows with any timestamp defect; 0.1% of slots). The category counts in `bars.defects` are reported but not used: one row can fall into several categories, so a sum can disagree with the distinct-row count (Codex CC-01 audit). If the pinned implementation does not emit `timestamp_defective_rows`, PR-8 is UNVERIFIED |
 
@@ -98,12 +108,16 @@ Each gating requirement gets exactly one outcome:
 
 ## 4a. PR-6 justification and canonical snapshot custody (SUB-01)
 
-### Why PR-6 permits up to 3 changed days
+### PR-6 threshold: zero changed canonical days (SUB-002)
 
-1. **What it measures.** Two pulls of the same 90-day historical window, started ≥ 24 h apart, compared by per-UTC-day hash. This detects late changes to data that is 1 to 90 days old. It **does not** detect revisions in the first hour after a bar closes (see §4a residual).
-2. **Why non-zero does not threaten dataset integrity.** CSL-001 never re-fetches its inputs. Under the custody rules below, the first sealed snapshot is canonical. A later revision cannot change the data any analysis uses. PR-6 therefore gates **provider stability** (systematic recomputation of history), not contamination.
-3. **Scale** (DERIVED). If each bar is revised independently with probability p, a day changes with probability 1 − (1 − p)^288 ≈ 288p. Three of 90 days (3.3%) corresponds to p ≈ 1.2 × 10⁻⁴, about one bar in 8,600, or roughly 3 bars in 25,920. At or below that, revisions are consistent with isolated corrections. Above it, they suggest systematic back-filling, and FD03 should be reopened.
-4. **The number 3 itself is ASSUMED.** It is a judgement fixed before any data. The alternatives offered to GPT in the CC-01 return were (i) zero tolerance with slot-level characterisation, and (ii) a non-gating count. Whichever GPT accepts is pinned. It is never chosen after seeing data.
+1. **Threshold.** Zero changed UTC days between run 1 and run 2 (GPT recommendation, SUB-002). It is pending founder authorization (FD17), and it supersedes the 3-day proposal in revisions 3 and 4.
+2. **What it measures** (unchanged). Two pulls of the same 90-day historical window, started ≥ 24 h apart, compared by per-day hash. This detects late changes to data 1 to 90 days old. It does not detect revisions in the first hour after a bar closes (residual below).
+3. **Why zero.** It is the strictest initial stability standard, and it puts the burden on the data: any revision must be explained before Alpaca is accepted. The custody argument from revision 4 still holds: the canonical snapshot cannot be contaminated by later revisions. That argument now supports *how* a nonzero result is investigated, not tolerating one.
+4. **On FAIL** (any changed day):
+   - record slot-level characterisation from both retained snapshots (which slots and fields changed, and by how much);
+   - record an FD03 reconsideration decision by the founder.
+   No rerun may replace the result (§3).
+5. **Superseded proposal** (kept for the record). Revisions 3 and 4 proposed ≤ 3 changed days, with an implied isolated-revision rate of about 1.2 × 10⁻⁴ per bar. That number was ASSUMED, and it is withdrawn in favour of zero.
 
 ### Canonical snapshot custody
 
@@ -113,10 +127,10 @@ Each gating requirement gets exactly one outcome:
 | Run 2 / later pulls | Comparison only; never replaces run 1 | Revision detection only; never replaces the canonical copy |
 | Location | Outside the clone, on the founder's machine | Same |
 | Second copy | Founder copies the whole sealed directory to a second location (e.g. cloud drive) within 24 h | Same, weekly at minimum |
-| Repository record | Within 24 h of each run, a commit on a Claude or founder branch adds `evidence/CSL001_FEASIBILITY_RUN_<n>.md` with the SHA-256 of `seal.json`, the run's `implementation_sha256`, `sample_closes_sha256`, start and end UTC, and status. Raw market data is not committed | Weekly day-hash manifest committed (v0.2 §3.6) |
-| External anchoring | As provided by Codex SUB-04, once accepted | Same |
+| **External anchor** (seal digest) | The `seal_sha256` printed on stdout at the end of each run (it is not stored inside the sealed directory) is recorded **before any further use of the snapshot**, in at least two independent places: (1) a commit within 24 h adding `evidence/CSL001_FEASIBILITY_RUN_<n>.md` (the digest, `implementation_sha256`, `window.sample_closes_sha256`, start and end UTC, status, probe commit); (2) a second custody location chosen by the founder. Raw market data is never committed | Weekly day-hash manifest committed (v0.2 §3.6) |
+| Use of the anchor | **Snapshot verification:** `--verify-snapshot <dir> --expected-seal-sha256 <anchored digest>` before any analysis or review. **Revision comparison:** run 2 MUST be started with `--revision-of <run-01> --expected-seal-sha256 <run 1 anchored digest>`. The probe refuses a revision run without it. A digest taken from the snapshot directory itself is never acceptable | Same principle |
 | Failed runs | Retained, sealed and recorded the same way | Same |
-| Integrity check before any use | Seal verified against the committed `seal.json` hash | Same |
+| Integrity check before any use | `--verify-snapshot` against the anchored digest; a mismatch makes the snapshot INVALID (EVIDENCE_LIFECYCLE) | Same |
 
 **Residual (recorded, not resolved here).** Revisions within the first hour after a bar closes are not measured by any feasibility requirement. In the prospective evaluation, a snapshot taken later than about 60 minutes after bar close could contain revisions that a live system would not have seen at decision time. This is a **level-3 (execution-model validity)** limit. It is carried to FD12. A prospective collection cadence that snapshots each bar close to +60 min is the expected remedy, decided at the pilot-specification stage.
 

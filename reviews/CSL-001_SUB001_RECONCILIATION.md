@@ -38,3 +38,23 @@
 - `reviews/CSL-001_FPR_RECONCILIATION.md`, FPR-02: the DERIVED continuous-coverage part is superseded by SUB-02.
 - FPR-05: the justification is now in rev 4 §4a, and the change is reclassified as material.
 - CX-12 (censored first-quote count) is resolved if the CC-02 Codex commit includes `quotes.first_quote_delay_censored`.
+
+## 5. SUB-002 final amendment (feasibility requirements revision 5)
+
+**Pins:** Claude `40e3150` (input to this amendment), Codex `2e7fc64` (`report_version` 3). Remote verified unchanged before work (OBSERVED).
+**GPT dispositions recorded:** SUB-01 CONDITIONALLY CLOSED; SUB-02 CLOSED; SUB-03 and SUB-04 CLOSED at source-review level.
+
+| SUB-002 instruction | Applied |
+|---|---|
+| Apply the PR-6 threshold | `changed_day_count` = 0, with `compared_day_count` = 90. Any change is a FAIL, triggering investigation and a recorded FD03 reconsideration. **Pending founder authorization (FD17).** It is not treated as approved until the founder authorizes it on the common plane |
+| Reference `report_version` 3 | Pinned with Codex `2e7fc64`. Every gating field confirmed present in the version 3 source |
+| Correct the sample-hash field path | `window.sample_closes_sha256` (with `window.sample_algorithm = "even-grid-v1"`), equal to `1afb74e1…76ed8` |
+| Require the externally anchored seal digest | Snapshot verification via `--verify-snapshot … --expected-seal-sha256`. Revision comparison: run 2 started with `--revision-of run-01 --expected-seal-sha256 <run 1 anchor>`. Anchor = stdout `seal_sha256`, recorded in two independent places before any use. A digest read from the snapshot itself is never accepted |
+| Pin the accepted Codex implementation | `2e7fc64`, with expected LF `implementation_sha256` values computed from the commit |
+| Preserve Gemini's distinctions and exposure limits | The four-level evidentiary scope (§0) is unchanged. Gemini's full text has still not been received by Claude. No source exposure is attributed to Gemini |
+
+**New material finding (for Codex; Claude does not modify Codex code):**
+
+| ID | Severity | Finding |
+|---|---|---|
+| CX-16 | Medium | The repository has no `.gitattributes`. Git for Windows commonly checks out with CRLF line endings, which changes `implementation_sha256` (`e6589db7…` and `ccd48e1f…` instead of the pinned LF `2d169101…` and `34ded241…`). Runs 1 and 2 on the same checkout would still compare consistently, but binding to the pinned commit would fail. **Revision 5 requires an LF checkout (`git -c core.autocrlf=false clone …`) and an offline-plan hash check.** Codex should reflect this in the final preflight commands. A `.gitattributes` file would be a change to Codex's implementation baseline, and therefore Codex's or the founder's call |

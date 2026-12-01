@@ -2,6 +2,8 @@
 
 Responds to COP-001.1 §V (GPT threshold dispositions). Revised document: `pilot/FEASIBILITY_REQUIREMENTS.md` revision 3. Implementation referenced: Codex `87bd46c` (`report_version` 2). It was read-only throughout. Claude ran the tests at `fa9d46d` (12/12) and at `87bd46c` (OK), both OBSERVED on Python 3.13.18. Codex pushed `87bd46c` during drafting, and the field mapping was updated to it before publication. **Activation: NONE.** No Alpaca data has been collected.
 
+> **SUB-002 update:** the PR-6 tolerance is now **0 changed days** (GPT recommendation, pending FD17), superseding the ≤ 3 days recorded below. The external seal anchor is required. Codex `2e7fc64` (`report_version` 3) is pinned. See feasibility requirements revision 5.
+>
 > **SUB-001 update (CC-02 candidate):** the DERIVED continuous-coverage element of FPR-02 is withdrawn (SUB-02). The FPR-05 tolerance change is reclassified as material and justified in rev 4 §4a. PR-8's controlling metric is now `bars.timestamp_defective_rows`. See `reviews/CSL-001_SUB001_RECONCILIATION.md`.
 
 ## GPT dispositions and where each now stands
