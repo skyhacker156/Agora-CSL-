@@ -453,8 +453,7 @@ def compare(current, previous):
             "changed_share": ratio(len(days), len(after))}
 
 
-def collect(http, start, end, closes, report):
-    began = time.monotonic()
+def collect_market(http, start, end, closes, report):
     origin = int(datetime(2015, 1, 1, tzinfo=timezone.utc).timestamp())
     history = {}
     for kind in ("bars", "quotes"):
@@ -481,6 +480,11 @@ def collect(http, start, end, closes, report):
     samples = ((close, fetch_rows(http, "quotes", close - 120, close + 120))
                for close in closes)
     report["quotes"] = quote_metrics(samples, bars, start, end)
+
+
+def collect(http, start, end, closes, report):
+    began = time.monotonic()
+    collect_market(http, start, end, closes, report)
     fees, fetched = http.get(FEES)
     report["fees"] = {"source_url": FEES, "retrieved_utc": utc_text(fetched // NS),
                       "sha256": digest(fees), "tier_1_confirmation": "manual_required"}
