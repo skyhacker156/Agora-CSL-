@@ -71,9 +71,6 @@ class AlpacaTests(unittest.TestCase):
         self.assertEqual(opts["timeframe"], ["5Min"])
         with self.assertRaisesRegex(ValueError, "repeated pagination"):
             probe.fetch_rows(FakeHTTP([page("bars", [], "a")] * 2), "bars", START, END)
-        with self.assertRaisesRegex(ValueError, "page budget"):
-            fake = FakeHTTP([page("quotes", [], str(i)) for i in range(probe.MAX_PAGES)])
-            probe.fetch_rows(fake, "quotes", START, END)
         with self.assertRaisesRegex(ValueError, "after retrieval"):
             probe.fetch_rows(FakeHTTP([page("quotes", [quote(END + 301)])]),
                              "quotes", START, END + 1000)
@@ -221,12 +218,71 @@ class AlpacaTests(unittest.TestCase):
                    page("quotes", [quote(close)], "c"), page("quotes", [quote(close + 2)])]
         transport = FakeHTTP(replies)
         rows = probe.fetch_rows(transport, "quotes", close - 120, close + 120)
-        self.assertEqual(transport.requests, probe.MAX_PAGES)
+        self.assertEqual(transport.requests, len(replies))
         metrics = probe.quote_metrics([(close, rows)], {})
         self.assertEqual(metrics["ordering_violations"], 1)
         malformed = b'{"quotes":null,"next_page_token":"more","next_page_token":null}'
         with self.assertRaisesRegex(ValueError, "duplicate JSON member"):
             probe.fetch_rows(FakeHTTP([malformed]), "quotes", START, END)
+
+    def test_dense_quote_window_preserves_boundaries_and_page_order(self):
+        close = START + 300
+        lower, upper = close - 120, close + 120
+        rows = [quote(lower)]
+        for ns in range(1, 4000):
+            rows.append((lower * probe.NS + ns,
+                         quote(lower, t=f"{probe.utc_text(lower)[:-1]}.{ns:09d}Z")[1]))
+        stamp, row = rows[-1]
+        rows.extend([(stamp, dict(row, bp=9999)), quote(upper)])
+        replies = [
+            page("quotes", rows[i:i + probe.LIMIT],
+                 f"next-{i}" if i + probe.LIMIT < len(rows) else None)
+            for i in range(0, len(rows), probe.LIMIT)
+        ]
+        transport = FakeHTTP(replies)
+        with patch.object(transport, "get", wraps=transport.get) as get:
+            actual = probe.fetch_rows(transport, "quotes", lower, upper)
+        self.assertEqual(len(actual), 4002)
+        self.assertEqual(actual, rows)
+        self.assertEqual(transport.requests, 5)
+        for call in get.call_args_list:
+            params = parse_qs(urlsplit(call.args[0]).query)
+            self.assertEqual(params["start"], [probe.utc_text(lower)])
+            self.assertEqual(params["end"], [probe.utc_text(upper)])
+            self.assertEqual(params["sort"], ["asc"])
+        metrics = probe.quote_metrics([(close, actual)], {})
+        self.assertEqual(metrics["ordering_violations"], 0)
+        self.assertEqual(metrics["equal_timestamp_pairs"], 1)
+
+        for outside in (lower - 1, upper + 1):
+            with self.subTest(outside=outside), self.assertRaisesRegex(ValueError, "outside requested bounds"):
+                probe.fetch_rows(FakeHTTP([page("quotes", [quote(outside)])]),
+                                 "quotes", lower, upper)
+
+    def test_quote_page_limit_accepts_final_page_and_rejects_continuation(self):
+        record = quote(START)
+        preceding = [page("quotes", [], str(i)) for i in range(probe.MAX_QUOTE_PAGES - 1)]
+        finished = FakeHTTP([*preceding, page("quotes", [record])])
+        self.assertEqual(probe.fetch_rows(finished, "quotes", START, END), [record])
+        self.assertEqual(finished.requests, probe.MAX_QUOTE_PAGES)
+
+        unfinished = FakeHTTP([*preceding, page("quotes", [record], "still-more")])
+        with self.assertRaisesRegex(ValueError, "after 16 pages and 1 rows"):
+            probe.fetch_rows(unfinished, "quotes", START, END)
+        self.assertEqual(unfinished.requests, probe.MAX_QUOTE_PAGES)
+
+        bars = FakeHTTP([page("bars", [], str(i)) for i in range(probe.MAX_BAR_PAGES)])
+        with self.assertRaisesRegex(ValueError, "after 4 pages"):
+            probe.fetch_rows(bars, "bars", START, END)
+
+    def test_global_request_budget_stops_before_transport(self):
+        with TemporaryDirectory() as temp:
+            transport = probe.Transport(Path(temp))
+            transport.requests = probe.MAX_REQUESTS
+            with patch.object(transport, "open") as opened:
+                with self.assertRaisesRegex(ValueError, "global HTTP request budget exhausted"):
+                    transport.get(probe.data_url("quotes", START, END))
+                opened.assert_not_called()
 
     def test_no_in_window_quotes_has_no_gap_estimate(self):
         metrics = probe.quote_metrics([(END, [quote(END + 1)])], {}, START, END)

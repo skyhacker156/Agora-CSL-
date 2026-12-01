@@ -31,7 +31,8 @@ DAY = 86400
 LIMIT = 1000
 MAX_BYTES = 1024 * 1024
 MAX_REQUESTS = 8500
-MAX_PAGES = 4
+MAX_BAR_PAGES = 4
+MAX_QUOTE_PAGES = 16
 LATENCIES = (0, 10, 60)
 NOTIONALS = (500, 1000, 3000)
 
@@ -140,7 +141,8 @@ def fetch_rows(http, kind, start, end, *, earliest=False):
     rows = []
     tokens = set()
     token = None
-    for _ in range(1 if earliest else MAX_PAGES):
+    page_budget = 1 if earliest else {"bars": MAX_BAR_PAGES, "quotes": MAX_QUOTE_PAGES}[kind]
+    for _ in range(page_budget):
         body, fetched = http.get(data_url(kind, start, end, 1 if earliest else LIMIT, token))
         payload = json.loads(body, parse_float=Decimal, object_pairs_hook=unique_json_object)
         if not isinstance(payload, dict) or kind not in payload or "next_page_token" not in payload:
@@ -170,7 +172,7 @@ def fetch_rows(http, kind, start, end, *, earliest=False):
             raise ValueError("repeated pagination token")
         tokens.add(token)
     raise ValueError(f"{kind} page budget exhausted for {utc_text(start)} through "
-                     f"{utc_text(end)} after {MAX_PAGES} pages and {len(rows)} rows")
+                     f"{utc_text(end)} after {page_budget} pages and {len(rows)} rows")
 
 
 def ratio(numerator, denominator):
@@ -483,7 +485,8 @@ def collect(http, start, end, closes, report):
     report["fees"] = {"source_url": FEES, "retrieved_utc": utc_text(fetched // NS),
                       "sha256": digest(fees), "tier_1_confirmation": "manual_required"}
     report["transport"] = {"requests": http.requests, "wall_seconds": time.monotonic() - began,
-                           "rows_per_page_limit": LIMIT, "page_budget": MAX_PAGES,
+                           "rows_per_page_limit": LIMIT, "page_budget": MAX_BAR_PAGES,
+                           "quote_page_budget": MAX_QUOTE_PAGES, "request_budget": MAX_REQUESTS,
                            "pagination": "next_page_token", "attempt_log": "requests.jsonl"}
 
 
