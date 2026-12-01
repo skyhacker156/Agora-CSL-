@@ -21,7 +21,7 @@ if __package__:
 else:
     from csl001_data_probe import NoRedirect, utc_text
 
-REPORT_VERSION = 3
+REPORT_VERSION = 4
 SYMBOL = "BTC/USD"
 DATA = "https://data.alpaca.markets/v1beta3/crypto/us"
 FEES = "https://docs.alpaca.markets/docs/crypto-fees"
@@ -73,6 +73,12 @@ def data_url(kind, start, end, limit=LIMIT, token=None):
     return f"{DATA}/{kind}?{urlencode(params)}"
 
 
+class RetrievalError(ValueError):
+    def __init__(self, message, status=None):
+        super().__init__(message)
+        self.status = status
+
+
 class Transport:
     def __init__(self, output):
         self.output = output
@@ -86,7 +92,7 @@ class Transport:
             raise ValueError("endpoint outside Alpaca probe allowlist")
         for attempt in range(2):
             if self.requests >= MAX_REQUESTS:
-                raise ValueError("global HTTP request budget exhausted")
+                raise RetrievalError("global HTTP request budget exhausted")
             if self.last_request is not None:
                 time.sleep(max(0, 0.35 - (time.monotonic() - self.last_request)))
             self.last_request = time.monotonic()
@@ -99,20 +105,20 @@ class Transport:
                 response = exc
             except OSError as exc:
                 self.log({**entry, "error": str(exc)})
-                raise
+                raise RetrievalError(str(exc)) from exc
+            status = response.code
             try:
                 with response:
-                    status = response.code
                     headers = {key.lower(): value for key, value in response.headers.items()
                                if key.lower().startswith("x-ratelimit") or key.lower() == "retry-after"}
                     body = response.read(MAX_BYTES + 1)
             except (OSError, HTTPException) as exc:
                 self.log({**entry, "error": str(exc)})
-                raise ValueError(f"response read failed: {exc}") from exc
+                raise RetrievalError(f"response read failed: {exc}", status) from exc
             entry.update(status=status, headers=headers, bytes=len(body))
             if len(body) > MAX_BYTES:
                 self.log({**entry, "error": "oversize response"})
-                raise ValueError("oversize response")
+                raise RetrievalError("oversize response", status)
             filename = f"response-{self.requests:05}.bin"
             (self.output / filename).write_bytes(body)
             self.log({**entry, "sha256": digest(body), "file": filename})
@@ -123,7 +129,7 @@ class Transport:
                 if wait.isascii() and wait.isdecimal() and len(wait) <= 2 and int(wait) <= 30:
                     time.sleep(int(wait))
                     continue
-            raise ValueError(f"{url}: HTTP {status}")
+            raise RetrievalError(f"{url}: HTTP {status}", status)
 
     def log(self, entry):
         with (self.output / "requests.jsonl").open("ab") as log:
@@ -453,7 +459,7 @@ def compare(current, previous):
             "changed_share": ratio(len(days), len(after))}
 
 
-def collect_market(http, start, end, closes, report):
+def collect_market(http, start, end, closes, report, *, summarize_quotes=quote_metrics):
     origin = int(datetime(2015, 1, 1, tzinfo=timezone.utc).timestamp())
     history = {}
     for kind in ("bars", "quotes"):
@@ -479,15 +485,21 @@ def collect_market(http, start, end, closes, report):
     bars, report["bars"] = bar_metrics(rows, start, end)
     samples = ((close, fetch_rows(http, "quotes", close - 120, close + 120))
                for close in closes)
-    report["quotes"] = quote_metrics(samples, bars, start, end)
+    report["quotes"] = summarize_quotes(samples, bars, start, end)
 
 
 def collect(http, start, end, closes, report):
     began = time.monotonic()
     collect_market(http, start, end, closes, report)
-    fees, fetched = http.get(FEES)
-    report["fees"] = {"source_url": FEES, "retrieved_utc": utc_text(fetched // NS),
-                      "sha256": digest(fees), "tier_1_confirmation": "manual_required"}
+    fee_record = {"source_url": FEES, "pr_7": "UNVERIFIED"}
+    try:
+        fees, fetched = http.get(FEES)
+    except RetrievalError as exc:
+        fee_record.update(status="unavailable", http_status=exc.status, error=str(exc))
+    else:
+        fee_record.update(status="retrieved", http_status=200, retrieved_utc=utc_text(fetched // NS),
+                          sha256=digest(fees), tier_1_confirmation="manual_required")
+    report["fees"] = fee_record
     report["transport"] = {"requests": http.requests, "wall_seconds": time.monotonic() - began,
                            "rows_per_page_limit": LIMIT, "page_budget": MAX_BAR_PAGES,
                            "quote_page_budget": MAX_QUOTE_PAGES, "request_budget": MAX_REQUESTS,

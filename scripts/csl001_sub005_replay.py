@@ -45,7 +45,7 @@ class RecordedMarket:
                 raise ValueError(f"unexpected market response HTTP {entry['status']}")
 
 
-def derive(folder, anchor):
+def derive(folder, anchor, *, summarize_quotes=probe.quote_metrics):
     if anchor.lower() != ATTEMPT_SEAL:
         raise ValueError("anchor does not identify Run 01 Attempt 02")
     failed = probe.verify_snapshot(folder, anchor)
@@ -69,7 +69,7 @@ def derive(folder, anchor):
         raise ValueError("expected one terminal fee HTTP 403")
     source = RecordedMarket(folder, attempts)
     measured = {}
-    probe.collect_market(source, start, end, closes, measured)
+    probe.collect_market(source, start, end, closes, measured, summarize_quotes=summarize_quotes)
     if source.requests != len(attempts):
         raise ValueError("unconsumed market attempts in the request log")
     matches = {name: probe.encode(value) == probe.encode(failed[name])
