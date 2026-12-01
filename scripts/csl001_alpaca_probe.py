@@ -21,7 +21,7 @@ if __package__:
 else:
     from csl001_data_probe import NoRedirect, utc_text
 
-REPORT_VERSION = 2
+REPORT_VERSION = 3
 SYMBOL = "BTC/USD"
 DATA = "https://data.alpaca.markets/v1beta3/crypto/us"
 FEES = "https://docs.alpaca.markets/docs/crypto-fees"
@@ -129,13 +129,20 @@ class Transport:
             log.write(encode(entry) + b"\n")
 
 
+def unique_json_object(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate JSON member in Alpaca response")
+    return result
+
+
 def fetch_rows(http, kind, start, end, *, earliest=False):
     rows = []
     tokens = set()
     token = None
     for _ in range(1 if earliest else MAX_PAGES):
         body, fetched = http.get(data_url(kind, start, end, 1 if earliest else LIMIT, token))
-        payload = json.loads(body, parse_float=Decimal)
+        payload = json.loads(body, parse_float=Decimal, object_pairs_hook=unique_json_object)
         if not isinstance(payload, dict) or kind not in payload or "next_page_token" not in payload:
             raise ValueError(f"malformed {kind} envelope")
         grouped = payload[kind]
@@ -162,7 +169,8 @@ def fetch_rows(http, kind, start, end, *, earliest=False):
         if token in tokens:
             raise ValueError("repeated pagination token")
         tokens.add(token)
-    raise ValueError(f"{kind} page budget exhausted")
+    raise ValueError(f"{kind} page budget exhausted for {utc_text(start)} through "
+                     f"{utc_text(end)} after {MAX_PAGES} pages and {len(rows)} rows")
 
 
 def ratio(numerator, denominator):
@@ -295,6 +303,7 @@ def quote_metrics(samples, bars, start=None, end=None):
     values = {delay: [] for delay in LATENCIES}
     delays = []
     sample_count = present = ordering = ties = cross_checked = cross_pass = 0
+    in_window_observations = cross_comparable = 0
     previous_stamp = start * NS if start is not None else None
     largest_gap = 0
     for close, rows in samples:
@@ -306,6 +315,7 @@ def quote_metrics(samples, bars, start=None, end=None):
         if previous_stamp is not None:
             for stamp in stamps:
                 if start * NS <= stamp <= end * NS:
+                    in_window_observations += 1
                     largest_gap = max(largest_gap, stamp - previous_stamp)
                     previous_stamp = stamp
         ties += sum(a == b for a, b in zip(stamps, stamps[1:]))
@@ -323,7 +333,9 @@ def quote_metrics(samples, bars, start=None, end=None):
             if prevailing >= 0:
                 bid, ask, _, _ = quotes[prevailing][1]
                 row = bars[close][0]
-                cross_pass += bid > 0 and ask > bid and row["l"] <= (bid + ask) / 2 <= row["h"]
+                if bid > 0 and ask > bid:
+                    cross_comparable += 1
+                    cross_pass += row["l"] <= (bid + ask) / 2 <= row["h"]
     result = {}
     for delay in LATENCIES:
         valid = values[delay]
@@ -351,11 +363,15 @@ def quote_metrics(samples, bars, start=None, end=None):
         "first_quote_delay_seconds": quantiles(delays),
         "first_quote_delay_censored": sample_count - len(delays),
         "cross_feed_diagnostic": {"checked": cross_checked, "inside_range": cross_pass,
-                                  "share": ratio(cross_pass, cross_checked)},
+                                  "share": ratio(cross_pass, cross_checked),
+                                  "comparable": cross_comparable,
+                                  "share_of_comparable": ratio(cross_pass, cross_comparable)},
     }
     if previous_stamp is not None:
         largest_gap = max(largest_gap, end * NS - previous_stamp) / NS
-        report["largest_gap_between_observations_seconds"] = largest_gap
+        report["largest_gap_between_observations_seconds"] = (
+            largest_gap if in_window_observations else None)
+        report["in_window_sampled_quote_rows"] = in_window_observations
         report["continuity_measurement"] = "sampled_observations_only"
     return report
 
@@ -375,28 +391,45 @@ def plan(end, days, sample_count, now):
 def seal(output):
     hashes = {file.name: digest(file.read_bytes()) for file in sorted(output.iterdir())
               if file.is_file() and file.name != "seal.json"}
+    body = encode(hashes) + b"\n"
     with (output / "seal.json").open("xb") as stream:
-        stream.write(encode(hashes) + b"\n")
+        stream.write(body)
+    return digest(body)
 
 
-def read_previous(folder):
+def verify_snapshot(folder, expected_digest):
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", expected_digest):
+        raise ValueError("expected an external seal SHA-256 in hexadecimal")
     files = {file.name: file for file in folder.iterdir()}
     for file in files.values():
         if file.is_symlink() or not file.is_file():
-            raise ValueError(f"prior snapshot contains a nonregular entry: {file.name}")
-    required = {"seal.json", "report.json", "sample-closes.json", "requests.jsonl"}
-    if not required <= files.keys() or "failure.json" in files:
-        raise ValueError("prior snapshot must be a sealed successful collection")
-    previous = json.loads(files.pop("seal.json").read_bytes())
-    if not isinstance(previous, dict) or previous.keys() != files.keys():
-        raise ValueError("prior snapshot has missing or unexpected files")
-    for name, expected in previous.items():
+            raise ValueError(f"snapshot contains a nonregular entry: {file.name}")
+    if "seal.json" not in files:
+        raise ValueError("snapshot has no seal")
+    body = files.pop("seal.json").read_bytes()
+    if digest(body) != expected_digest.lower():
+        raise ValueError("seal SHA-256 does not match the external anchor")
+    manifest = json.loads(body)
+    if not isinstance(manifest, dict) or manifest.keys() != files.keys():
+        raise ValueError("snapshot has missing or unexpected files")
+    for name, expected in manifest.items():
         if digest(files[name].read_bytes()) != expected:
-            raise ValueError(f"prior snapshot hash mismatch: {name}")
-    report = json.loads(files["report.json"].read_bytes())
-    if report["window"]["sample_closes_sha256"] != previous["sample-closes.json"]:
-        raise ValueError("prior sample-close digest does not match its report")
-    return report
+            raise ValueError(f"snapshot hash mismatch: {name}")
+
+    if "failure.json" in files:
+        record = json.loads(files["failure.json"].read_bytes())
+        if record["status"] != "failed":
+            raise ValueError("invalid failure record")
+    else:
+        required = {"report.json", "sample-closes.json", "requests.jsonl"}
+        if not required <= files.keys():
+            raise ValueError("snapshot has no complete collection record")
+        record = json.loads(files["report.json"].read_bytes())
+        if record["status"] != "collected":
+            raise ValueError("invalid collection record")
+        if record["window"]["sample_closes_sha256"] != manifest["sample-closes.json"]:
+            raise ValueError("sample-close digest does not match the report")
+    return record
 
 
 def compare(current, previous):
@@ -456,15 +489,30 @@ def collect(http, start, end, closes, report):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--end", required=True, help="completed UTC midnight (YYYY-MM-DDT00:00:00Z)")
+    parser.add_argument("--end", help="completed UTC midnight (YYYY-MM-DDT00:00:00Z)")
     parser.add_argument("--days", type=int, default=90)
     parser.add_argument("--quote-samples", type=int, default=2000)
     parser.add_argument("--request", action="store_true")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--revision-of", type=Path)
+    parser.add_argument("--verify-snapshot", type=Path, help="verify a retained snapshot offline")
+    parser.add_argument("--expected-seal-sha256", help="digest obtained from independent custody")
     args = parser.parse_args(argv)
+    if args.verify_snapshot:
+        if args.request or args.revision_of or args.output or args.end or not args.expected_seal_sha256:
+            parser.error("--verify-snapshot requires --expected-seal-sha256 and runs alone")
+    elif not args.end:
+        parser.error("--end is required for planning and collection")
+    elif (bool(args.revision_of) != bool(args.expected_seal_sha256)
+          or (args.revision_of and not args.request)):
+        parser.error("a revision requires --request, --revision-of and --expected-seal-sha256")
     output = None
     try:
+        if args.verify_snapshot:
+            record = verify_snapshot(args.verify_snapshot, args.expected_seal_sha256)
+            print(encode({"snapshot_status": record["status"], "verification": "matched_external_digest",
+                          "seal_sha256": args.expected_seal_sha256.lower()}).decode())
+            return 0
         now = int(time.time())
         end_stamp = timestamp(args.end)
         if end_stamp % NS:
@@ -491,8 +539,11 @@ def main(argv=None):
             output_path = args.output.resolve()
             if output_path.is_relative_to(Path(__file__).resolve().parents[1]):
                 raise ValueError("output must be outside the clone")
-            previous = read_previous(args.revision_of) if args.revision_of else None
+            previous = (verify_snapshot(args.revision_of, args.expected_seal_sha256)
+                        if args.revision_of else None)
             if previous:
+                if previous["status"] != "collected":
+                    raise ValueError("revision requires a successful prior collection")
                 # Validate the comparison before opening any network connection.
                 compare({**report, "bars": previous["bars"]}, previous)
             output_path.mkdir()
@@ -502,14 +553,15 @@ def main(argv=None):
             report["status"] = "collected"
             if previous:
                 report["revision"] = compare(report, previous)
+                report["revision"]["previous_seal_sha256"] = args.expected_seal_sha256.lower()
             (output / "report.json").write_bytes(encode(report) + b"\n")
-            seal(output)
+            report["seal_sha256"] = seal(output)
     except (ValueError, OSError, URLError, KeyError, TypeError, KeyboardInterrupt) as exc:
         error = str(exc) or type(exc).__name__
         if output is not None:
             failure = {**report, "status": "failed", "error": error}
             (output / "failure.json").write_bytes(encode(failure))
-            seal(output)
+            print(encode({"status": "failed", "seal_sha256": seal(output)}).decode())
         parser.exit(1, f"probe failed: {error}\n")
     print(encode(report).decode())
     return 0

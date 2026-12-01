@@ -132,17 +132,25 @@ class AlpacaTests(unittest.TestCase):
                 (output / "requests.jsonl").touch()
                 return responses()
 
-            with patch.object(probe, "Transport", side_effect=transport), (
-                contextlib.redirect_stdout(io.StringIO())
-            ):
+            with (patch.object(probe, "Transport", side_effect=transport),
+                  contextlib.redirect_stdout(io.StringIO()) as output):
                 with patch.object(probe.time, "time", return_value=END + 120):
                     self.assertEqual(probe.main([*args, "--output", str(first)]), 0)
+                    anchor = json.loads(output.getvalue())["seal_sha256"]
+                    output.seek(0)
+                    output.truncate()
                 with patch.object(probe.time, "time", return_value=END + 120 + probe.DAY):
                     self.assertEqual(probe.main([*args, "--output", str(second),
-                                                 "--revision-of", str(first)]), 0)
-            report = probe.read_previous(second)
+                                                 "--revision-of", str(first),
+                                                 "--expected-seal-sha256", anchor]), 0)
+                second_anchor = json.loads(output.getvalue())["seal_sha256"]
+            report = probe.verify_snapshot(second, second_anchor)
+            self.assertEqual(report["revision"]["previous_seal_sha256"], anchor)
+            self.assertEqual(set(report["implementation_sha256"]),
+                             {"csl001_alpaca_probe.py", "csl001_data_probe.py"})
             self.assertEqual(report["quotes"]["cross_feed_diagnostic"],
-                             {"checked": 1, "inside_range": 1, "share": 1})
+                             {"checked": 1, "inside_range": 1, "share": 1,
+                              "comparable": 1, "share_of_comparable": 1})
             self.assertEqual(report["revision"]["changed_day_count"], 0)
             self.assertEqual(report["revision"]["compared_day_count"], 1)
             self.assertEqual(report["threshold_status"], "UNVERIFIED")
@@ -152,7 +160,12 @@ class AlpacaTests(unittest.TestCase):
             self.assertEqual(report["fees"]["tier_1_confirmation"], "manual_required")
             (second / "report.json").write_text("{}")
             with self.assertRaisesRegex(ValueError, "hash mismatch"):
-                probe.read_previous(second)
+                probe.verify_snapshot(second, second_anchor)
+            (second / "seal.json").unlink()
+            replacement = probe.seal(second)
+            self.assertNotEqual(replacement, second_anchor)
+            with self.assertRaisesRegex(ValueError, "does not match the external anchor"):
+                probe.verify_snapshot(second, second_anchor)
 
     def test_empty_page_and_bounded_history(self):
         record = quote(START)
@@ -190,15 +203,45 @@ class AlpacaTests(unittest.TestCase):
             with (patch.object(probe, "collect", side_effect=KeyboardInterrupt),
                   patch.object(probe.time, "time", return_value=END + 120),
                   contextlib.redirect_stderr(io.StringIO()),
+                  contextlib.redirect_stdout(io.StringIO()) as stdout,
                   self.assertRaises(SystemExit)):
                 probe.main([*args, "--output", str(output)])
+            anchor = json.loads(stdout.getvalue())["seal_sha256"]
             failure = json.loads((output / "failure.json").read_bytes())
             seal = json.loads((output / "seal.json").read_bytes())
             self.assertEqual(failure["status"], "failed")
             self.assertEqual(failure["threshold_status"], "UNVERIFIED")
             self.assertEqual(seal["sample-closes.json"], failure["window"]["sample_closes_sha256"])
-            with self.assertRaisesRegex(ValueError, "sealed successful collection"):
-                probe.read_previous(output)
+            self.assertEqual(probe.verify_snapshot(output, anchor)["status"], "failed")
+
+
+    def test_paginated_order_and_ambiguous_envelope(self):
+        close = START + 300
+        replies = [page("quotes", [quote(close + 1)], "a"), page("quotes", [], "b"),
+                   page("quotes", [quote(close)], "c"), page("quotes", [quote(close + 2)])]
+        transport = FakeHTTP(replies)
+        rows = probe.fetch_rows(transport, "quotes", close - 120, close + 120)
+        self.assertEqual(transport.requests, probe.MAX_PAGES)
+        metrics = probe.quote_metrics([(close, rows)], {})
+        self.assertEqual(metrics["ordering_violations"], 1)
+        malformed = b'{"quotes":null,"next_page_token":"more","next_page_token":null}'
+        with self.assertRaisesRegex(ValueError, "duplicate JSON member"):
+            probe.fetch_rows(FakeHTTP([malformed]), "quotes", START, END)
+
+    def test_no_in_window_quotes_has_no_gap_estimate(self):
+        metrics = probe.quote_metrics([(END, [quote(END + 1)])], {}, START, END)
+        self.assertEqual(metrics["windows_with_quotes"], 1)
+        self.assertEqual(metrics["in_window_sampled_quote_rows"], 0)
+        self.assertIsNone(metrics["largest_gap_between_observations_seconds"])
+
+    def test_revision_requires_external_anchor_before_transport(self):
+        args = ["--end", probe.utc_text(END), "--request", "--revision-of", "run-01"]
+        with (patch.object(probe, "Transport") as transport,
+              contextlib.redirect_stderr(io.StringIO()),
+              self.assertRaises(SystemExit) as error):
+            probe.main(args)
+        self.assertEqual(error.exception.code, 2)
+        transport.assert_not_called()
 
 
     def test_429_retry_is_logged_and_bounded(self):
