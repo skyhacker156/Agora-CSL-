@@ -9,6 +9,7 @@ Each row records one convergence state, with its pinned commits and the disposit
 | SUB-002 final amendment | 2026-11-30 | `ec4cdb5407406df0e774d10d75debe01fc0876c2` (rev 5) | `2e7fc64…` (unchanged) | `310da9a` | SUB-002 | PR-6 = 0 written, pending FD17. Codex pinned. External seal anchor required. LF checkout required (CX-16) |
 | PREFLIGHT-01 | 2026-11-30 | `ec4cdb5…` | `2e7fc64…` | `310da9a` | SUB-002 / PREFLIGHT-01 | **Windows offline preflight PASSED**: 19/19 tests, both source hashes and the sample hash matched, `report_version` 3, plan OK, clean tree (`evidence/CSL001_PREFLIGHT_01.md`). No market data collected |
 | **RELEASE-PREP (SUB-003)** | 2026-11-30 | Requirements rev 5 pinned: `ec4cdb5…`, file SHA-256 `3aee5a0a…b6b2`; records and instructions at the commit containing this row | `2e7fc64…` (`report_version` 3), checkout `$HOME\Agora-CSL-CC02` | `310da9a` | SUB-003 | **FD17 DECIDED and AUTHORIZED (PR-6 = 0).** PREFLIGHT-01 PASSED. Claude-side release preparation complete. Awaiting Codex's standalone handoff (`execution/CSL001_FEASIBILITY_RUN01.md`), GPT reconciliation, and the **separate empirical execution release** |
+| **RUN-01 A1 FAILED / OA-01 (SUB-004)** | 2026-11-30 (2026-12-01 UTC) | Requirements rev 5 unchanged (`3aee5a0a…`); operational amendment **OA-01 v1** at the commit containing this row | Attempt 1 ran on `2e7fc64` via handoff `39b8a22`; corrected implementation pending (Codex) | `310da9a` | SUB-004 | Attempt 1 **FAILED** (exit 1) on quote page budget, window index 350 (2026-09-16T18:05Z ±120 s). **CX-11 materialized.** Seal `299b90bb…7e27`, verified. Partial bar observations recorded as DOCUMENTED / INCONCLUSIVE. **Formal feasibility UNVERIFIED.** FD17 and the window are preserved |
 
 ## Release conditions (CC-01 dispatch §VIII) at PREFLIGHT-01
 
@@ -39,3 +40,7 @@ Each row records one convergence state, with its pinned commits and the disposit
 | 8 | Evidence output and retention rules | **Met** (rev 5 §4a) |
 
 **Claude disposition: READY FOR RELEASE RECONCILIATION.** This is not a release. No Alpaca request is authorized until GPT reconciles the package and the founder issues the separate empirical execution release.
+
+## State after SUB-004
+
+Feasibility is **UNVERIFIED**. Release-condition 7 (execution instructions) is reopened: the corrected implementation and revised handoff are pending. Conditions 3 and 5 (pins, interface compatibility) need re-checking against the corrected Codex commit under OA-01 (OA-C7, OA-C8). All other conditions are unchanged. A separate empirical execution release is still required.

@@ -4,15 +4,15 @@
 
 ## Canonical command source
 
-**The only canonical PowerShell commands are in Codex's standalone handoff, `execution/CSL001_FEASIBILITY_RUN01.md`** (SUB-003 §IV). GPT retrieves it from GitHub, reconciles it with this record and relays the commands to the founder. This file gives **no commands**, so there is only one command source. It records the pins, the gate state and the specification-side checks the handoff must satisfy.
+**The only canonical PowerShell commands are in Codex's handoff under `execution/`.** Attempt 1 used `execution/CSL001_FEASIBILITY_RUN01.md` (`39b8a22`). Revised instructions for the corrected implementation are pending (SUB-004 §III), with a fresh attempt directory; `run-01` is never overwritten. GPT retrieves it from GitHub, reconciles it with this record and relays the commands to the founder. This file gives **no commands**, so there is only one command source. It records the pins, the gate state and the specification-side checks the handoff must satisfy.
 
 ## Pins
 
 | Item | Value |
 |---|---|
 | Feasibility requirements | `pilot/FEASIBILITY_REQUIREMENTS.md` **revision 5**, committed at `ec4cdb5407406df0e774d10d75debe01fc0876c2`; file SHA-256 `3aee5a0a7a73013fe90e65888f868f37478c898c192ce288f46bb819c31bb6b2` (unchanged since) |
-| Implementation | Codex `2e7fc64176638860d479ebaed09271aed27b7beb`, `report_version` 3 |
-| Implementation source hashes (LF) | `csl001_alpaca_probe.py` `2d1691011c21fce122daf573a426eb1ac45b440d7a896904537029dfa5830937`; `csl001_data_probe.py` `34ded241a51560091a0402f33b10c58b51599897b78b3aced376b1290359871f` |
+| Implementation | **Pending: corrected implementation under OA-01** (`pilot/FEASIBILITY_AMENDMENT_OA-01.md`). `2e7fc64` (`report_version` 3) is the record of Run 01 attempt 1 (FAILED, CX-11); it is not used for runs of record |
+| Implementation source hashes (LF) | Pending for the corrected commit (OA-C8). Attempt 1 (`2e7fc64`): `2d169101…0937`, `34ded241…871f` |
 | Checkout | The founder's existing checkout `$HOME\Agora-CSL-CC02`, verified in PREFLIGHT-01. No new clone is required |
 | Window and samples | [2026-09-01T00:00:00Z, 2026-11-30T00:00:00Z), 90 days; N = 2,000; `window.sample_closes_sha256` = `1afb74e15bc99fd26977a8a0955cd57c0243e75a671d11c8507454e9e4776ed8` |
 | PR-6 | 0 changed canonical days (FD17, AUTHORIZED) |
@@ -24,18 +24,18 @@
 | 1 | FD03 | DECIDED (CONDITIONAL): Alpaca |
 | 2 | FD17 (PR-6 = 0) | **DECIDED and AUTHORIZED** (SUB-003) |
 | 3 | Windows offline preflight | **PASSED** (PREFLIGHT-01) |
-| 4 | Codex standalone handoff published | Pending (Codex, SUB-003 §IV) |
-| 5 | GPT reconciliation of the release package | Pending |
+| 4 | Codex standalone handoff published | Done for attempt 1 (`39b8a22`). **Run 01 attempt 1 FAILED (CX-11)**: `evidence/CSL001_FEASIBILITY_RUN_1.md`. Corrected implementation and revised handoff pending (SUB-004) |
+| 5 | GPT review of the corrected implementation under OA-01 and the revised handoff | Pending |
 | 6 | **Separate empirical execution release** | **Pending. Required before any Alpaca request** |
 
 ## Specification-side checks the handoff must satisfy
 
-1. **Checkout check:** the checkout is at `2e7fc64`, and both source-file SHA-256 values equal the LF pins above.
+1. **Checkout check:** the checkout is at the corrected implementation commit pinned under OA-01, and the source-file SHA-256 values equal its LF pins (OA-C8).
 2. **Run arguments:** `--end 2026-11-30T00:00:00Z --days 90 --quote-samples 2000`.
 3. **Plan check:** before run 1, the plan output shows `report_version` 3 and the pinned `window.sample_closes_sha256`.
 4. **Output location:** outside the checkout, in a new directory per run. Failed runs are retained and sealed (requirements rev 5 §3).
 5. **Anchoring:** each run's stdout `seal_sha256` is recorded in two independent places before any other use (rev 5 §4a). One of them is a commit adding `evidence/CSL001_FEASIBILITY_RUN_<n>.md`. Raw market data is never committed.
-6. **Run 2:** starts ≥ 24 h after run 1 started, with the same checkout and arguments, plus `--revision-of <run-01> --expected-seal-sha256 <run 1 anchored digest>`. The run 1 snapshot is verified with `--verify-snapshot` against that same anchored digest first. A digest read from the snapshot folder is never acceptable.
+6. **Runs of record (OA-01 §4):** Run 1 of record is the first completed attempt under the corrected implementation, in a fresh directory. Run 2 starts ≥ 24 h after Run 1 of record started, with the same checkout and arguments, plus `--revision-of <run-01> --expected-seal-sha256 <run 1 anchored digest>`. The run 1 snapshot is verified with `--verify-snapshot` against that same anchored digest first. A digest read from the snapshot folder is never acceptable.
 7. **After run 2:** run 2 is anchored the same way and verified with `--verify-snapshot`.
 8. **No reruns to replace results:** a completed run showing any FAIL is never rerun to replace it (rev 5 §3).
 
