@@ -8,6 +8,7 @@ Each row records one convergence state, with its pinned commits and the disposit
 | CC-02 (candidate) | 2026-11-30 | `40e31508670d4eb4b5ddf4bf60312770a9746e47` (rev 4) | `2e7fc64176638860d479ebaed09271aed27b7beb` (`report_version` 3) | `310da9a` | SUB-001 | GPT: SUB-01 CONDITIONALLY CLOSED; SUB-02 CLOSED; SUB-03 and SUB-04 CLOSED at source-review level. PR-6 = 0 recommended |
 | SUB-002 final amendment | 2026-11-30 | `ec4cdb5407406df0e774d10d75debe01fc0876c2` (rev 5) | `2e7fc64…` (unchanged) | `310da9a` | SUB-002 | PR-6 = 0 written, pending FD17. Codex pinned. External seal anchor required. LF checkout required (CX-16) |
 | PREFLIGHT-01 | 2026-11-30 | `ec4cdb5…` | `2e7fc64…` | `310da9a` | SUB-002 / PREFLIGHT-01 | **Windows offline preflight PASSED**: 19/19 tests, both source hashes and the sample hash matched, `report_version` 3, plan OK, clean tree (`evidence/CSL001_PREFLIGHT_01.md`). No market data collected |
+| **RELEASE-PREP (SUB-003)** | 2026-11-30 | Requirements rev 5 pinned: `ec4cdb5…`, file SHA-256 `3aee5a0a…b6b2`; records and instructions at the commit containing this row | `2e7fc64…` (`report_version` 3), checkout `$HOME\Agora-CSL-CC02` | `310da9a` | SUB-003 | **FD17 DECIDED and AUTHORIZED (PR-6 = 0).** PREFLIGHT-01 PASSED. Claude-side release preparation complete. Awaiting Codex's standalone handoff (`execution/CSL001_FEASIBILITY_RUN01.md`), GPT reconciliation, and the **separate empirical execution release** |
 
 ## Release conditions (CC-01 dispatch §VIII) at PREFLIGHT-01
 
@@ -23,3 +24,18 @@ Each row records one convergence state, with its pinned commits and the disposit
 | 8 | Evidence output and retention rules established | Yes: rev 5 §4a custody and two-place anchoring | Rev 5 §4a |
 
 **Outstanding for the separate execution release:** founder authorization of FD17; GPT final convergence review; the release itself.
+
+## Convergence disposition at RELEASE-PREP (SUB-003)
+
+| # | Release condition | State |
+|---|---|---|
+| 1 | Mandatory threshold semantics resolved | **Met.** Rev 5 complete; PR-6 = 0 authorized (FD17) |
+| 2 | GPT closure verdict recorded | SUB dispositions recorded; **final reconciliation of the release package pending (GPT)** |
+| 3 | Specification and implementation pinned | **Met.** Rev 5 (`ec4cdb5`, SHA-256 `3aee5a0a…`); Codex `2e7fc64` |
+| 4 | Synthetic tests reviewed | **Met** (PREFLIGHT-01; Claude Linux run; GPT source review) |
+| 5 | Interface compatibility confirmed | **Met** (all gating fields, `report_version` 3) |
+| 6 | Window and sampling plan recorded | **Met** |
+| 7 | Windows execution instructions verified | Offline steps verified; **canonical online handoff pending (Codex)** |
+| 8 | Evidence output and retention rules | **Met** (rev 5 §4a) |
+
+**Claude disposition: READY FOR RELEASE RECONCILIATION.** This is not a release. No Alpaca request is authorized until GPT reconciles the package and the founder issues the separate empirical execution release.

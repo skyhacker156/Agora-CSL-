@@ -47,3 +47,7 @@
 - FD17 (PR-6 = 0 changed days): **pending founder authorization**.
 - GPT final convergence review and a separate feasibility execution release.
 - Transcript retention: if the founder wants this record upgraded from DOCUMENTED, the PowerShell transcript can be committed here with its SHA-256.
+
+## Confirmation (SUB-003)
+
+The founder re-confirmed PREFLIGHT-01 as **PASSED** in SUB-003 (2026-11-30), with the same implementation (`2e7fc64`), specification (`ec4cdb5`), environment and results. Gemini acknowledged the return and preserved its reviewer exposure limitations. The record's classification is unchanged.

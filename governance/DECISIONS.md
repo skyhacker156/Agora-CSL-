@@ -1,9 +1,9 @@
 # Founder decision register
 Status values: OPEN (no decision), DECIDED (CONDITIONAL) (decided, subject to a stated condition), PENDING CONFIRMATION (founder selection reported, not yet confirmed on the common plane). No implied approval; silence is not approval (COP-001.1 §III). A recommendation is Claude's proposal, not a decision.
 
-Current: **FD03 DECIDED (CONDITIONAL)**; **FD08 PENDING CONFIRMATION**; **FD17 PENDING FOUNDER AUTHORIZATION**; all others **OPEN**.
+Current: **FD03 DECIDED (CONDITIONAL)**; **FD17 DECIDED and AUTHORIZED** (SUB-003); **FD08 PENDING CONFIRMATION**; all others **OPEN**.
 
-Revision 2 (D02, 2026-11-30): FD01–FD07 unchanged in substance, with D02 recommendations added. FD08–FD16 are new. Revision 3 (2026-11-30): FD03 decided (conditional); FD08 selection reported. Revision 4 (2026-11-30, COP-001.1): FD08 status corrected to PENDING CONFIRMATION; header statuses made explicit. Revision 5 (SUB-001, CC-02 candidate): FD12 recommendation updated for snapshot custody and the early-revision residual; E21/E22 restrictions added to `provenance/ERG_PROVENANCE.md` §7. Revision 6 (SUB-002): FD17 added (PR-6 = 0, pending founder authorization). Revision 1 (commit `310da9a`, SHA-256 `a6fea637…bdf46b0`) is preserved in git history.
+Revision 2 (D02, 2026-11-30): FD01–FD07 unchanged in substance, with D02 recommendations added. FD08–FD16 are new. Revision 3 (2026-11-30): FD03 decided (conditional); FD08 selection reported. Revision 4 (2026-11-30, COP-001.1): FD08 status corrected to PENDING CONFIRMATION; header statuses made explicit. Revision 5 (SUB-001, CC-02 candidate): FD12 recommendation updated for snapshot custody and the early-revision residual; E21/E22 restrictions added to `provenance/ERG_PROVENANCE.md` §7. Revision 6 (SUB-002): FD17 added (PR-6 = 0, pending founder authorization). Revision 7 (SUB-003): FD17 DECIDED and AUTHORIZED. Revision 1 (commit `310da9a`, SHA-256 `a6fea637…bdf46b0`) is preserved in git history.
 
 | ID | Decision required | Recommendation (D02) | Needed before | Status |
 |---|---|---|---|---|
@@ -23,6 +23,6 @@ Revision 2 (D02, 2026-11-30): FD01–FD07 unchanged in substance, with D02 recom
 | FD14 | Bootstrap block length | L = 5 days; sensitivity {2, 10}; R = 10,000 | GPT closure | OPEN |
 | FD15 | Calendar cap | 180 days from T0 | Freeze | OPEN |
 | FD16 | Independent recomputation | GPT recomputes the ledger and dispositions from canonical snapshots with its own code before the result is of record; Gemini challenges; exposure disclosed | Freeze | OPEN |
-| FD17 | PR-6 revision threshold | **Zero changed canonical days** between run 1 and run 2 (GPT recommendation, SUB-002). Any changed day is a FAIL: record slot-level characterisation and an FD03 reconsideration decision. Supersedes the ≤ 3-day proposal (feasibility revisions 3–4) | Before the execution release | **PENDING FOUNDER AUTHORIZATION** |
+| FD17 | PR-6 revision threshold | **Zero changed canonical days** between run 1 and run 2 (GPT recommendation, SUB-002). Any changed day is a FAIL: record slot-level characterisation and an FD03 reconsideration decision. Supersedes the ≤ 3-day proposal (feasibility revisions 3–4) | Before the execution release | **DECIDED and AUTHORIZED by the founder (SUB-003, 2026-11-30).** Both snapshots and their externally anchored seal digests are preserved |
 
 A freeze record must identify the exact commit and SHA-256 of normative artifacts, reviewer exposure, resolved findings and founder approval. Amendments require new versions, and prior records are preserved. A research freeze grants no trading authority.
