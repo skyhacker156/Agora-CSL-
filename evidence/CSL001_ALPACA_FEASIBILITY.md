@@ -45,8 +45,9 @@ Activation: None.
 ## Windows PowerShell
 
 **DOCUMENTED** — Run from a machine authorized to reach the two Alpaca hosts.
-Use the plan and tests now. Run the GETs only after GPT accepts the feasibility
-thresholds and the implementation has been reviewed as specified in D03.
+Use the plan and tests now. Live commands are staged for release. COP-001.1 requires pinned corrected thresholds,
+recorded GPT acceptance, a pinned and reviewed Codex implementation, confirmed
+interface compatibility, and a recorded local execution command before collection.
 Use the same historical end for both runs. The end below is an example that
 covers September 1 through November 29, 2026 UTC.
 
@@ -88,7 +89,7 @@ if ($LASTEXITCODE -ne 0) { throw "Run 2 failed. Inspect failure.json and request
 Get-Content (Join-Path $Run2 'report.json')
 ```
 
-Retain `report.json`, `seal.json`, `requests.jsonl`, and the raw response
+Retain `report.json`, `seal.json`, `requests.jsonl`, `sample-closes.json`, and the raw response
 files together. If the public endpoint returns 401 or 403, preserve that
 failure as evidence for review. The probe takes no credentials.
 
@@ -101,3 +102,35 @@ failure as evidence for review. The probe takes no credentials.
   observations, or economic results were examined.
 - **UNVERIFIED** — Independent reviewer exposure to this implementation and to
   any future live results. Each reviewer should record their own exposure.
+
+## COP-001.1 synthetic-only amendment
+
+The two label fields apply at the claim level. CLAIM_BASIS records how the
+statement is supported. EVIDENCE_LIFECYCLE records the maturity of that specific
+evidence. Computation on fixtures establishes fixture behavior only. Use
+INCONCLUSIVE for unresolved empirical feasibility while no eligible sample exists.
+
+| Scope | CLAIM_BASIS | EVIDENCE_LIFECYCLE | Record |
+| --- | --- | --- | --- |
+| Repository baseline | OBSERVED | SOURCE-REVIEWED | Main matched `310da9a`. Claude branch and PR #1 matched `428025bc8b3e36ec039be55a6bd4c11eab945808`. Codex continued from its own published Alpaca commit `fa9d46d`; no merge or edit to Claude's branch. |
+| Probe mechanics | COMPUTED | COMPUTED | Twelve local tests passed, including mock transport, sample-plan hashing, defect accounting, and revision checks. No actual Alpaca data was collected. |
+| Alpaca suitability | UNVERIFIED | INCONCLUSIVE | Corrected requirements and the release gate remain open. No venue, quote, or revision threshold verdict has been issued. |
+
+The interface below records measurements for threshold review. It does not
+amend the specification.
+
+| Item | Engineering output and open decision |
+| --- | --- |
+| FPR-01 | Plan records exact UTC bounds, sample count, algorithm version, and SHA-256 of the ordered sample-close list. The list is retained as epoch seconds with the sealed snapshot. The PowerShell date remains an example pending a pinned window. |
+| FPR-02 | Availability search is bounded from 2015-01-01 UTC through the selected end, with one ascending result for each endpoint. The quote gap statistic uses only sampled observations and boundaries. It cannot identify the true longest feed gap. |
+| FPR-03 | Expected, present, and missing slots are distinct from raw row counts. Defect reasons can overlap; the total number of defective rows counts each affected row once. The provider's possible inclusive end row is outside the measurement window. |
+| FPR-04 | Reports quote-window count, valid-quote count at each delay, invalid reasons, equal-timestamp pairs, and two size-coverage denominators. Current candidate timing uses the last returned event at or before the requested instant, with 60-second maximum staleness. Same-timestamp ties use provider order pending specification closure. |
+| FPR-05 | Compares sealed runs at identical window and sampling settings and reports integer changed-day counts and the day denominator. Under the earlier 1% proposal, one changed day out of 90 is about 1.11%, so the effective tolerance would be zero. The probe does not apply that proposal. |
+| FPR-06 | Midpoint-in-range remains diagnostic and reports its checked count and inside-range count. It does not contribute to a verdict. |
+| FPR-07 | Collection status is separate from `threshold_status`. The current threshold status is `UNVERIFIED`; transport failures are retained as collection failures and cannot establish a venue failure. |
+
+**Reviewer exposure** — CLAIM_BASIS: OBSERVED. EVIDENCE_LIFECYCLE: SOURCE-REVIEWED.
+Codex read COP-001.1, Claude's pinned status record and the earlier D02/D03
+materials listed above. Codex exercised synthetic fixtures and plan-only
+commands. Independent interface review and Windows runtime validation remain
+outstanding.

@@ -21,6 +21,7 @@ if __package__:
 else:
     from csl001_data_probe import NoRedirect, utc_text
 
+REPORT_VERSION = 2
 SYMBOL = "BTC/USD"
 DATA = "https://data.alpaca.markets/v1beta3/crypto/us"
 FEES = "https://docs.alpaca.markets/docs/crypto-fees"
@@ -171,6 +172,7 @@ def bar_metrics(rows, start, end):
     defects = Counter()
     excluded = set()
     previous = -1
+    defective_rows = 0
     for stamp, row in rows:
         try:
             opening, high, low, close, volume, trades = (numeric(row[key]) for key in fields)
@@ -180,21 +182,20 @@ def bar_metrics(rows, start, end):
             raise ValueError("invalid bar volume or trade count")
         if stamp == end * NS:
             continue
-        if stamp <= previous:
-            defects["nonascending"] += 1
+        nonascending = stamp <= previous
+        duplicate = stamp in seen
+        misaligned = bool(stamp % (SLOT * NS))
+        invalid_ohlc = low <= 0 or not (low <= opening <= high and low <= close <= high)
+        for name, found in (("nonascending", nonascending), ("duplicate", duplicate),
+                            ("misaligned", misaligned), ("ohlc_invalid", invalid_ohlc)):
+            defects[name] += found
+        defective_rows += nonascending or duplicate or misaligned or invalid_ohlc
+        if nonascending or duplicate:
             excluded.add(stamp)
         previous = stamp
-        if stamp in seen:
-            defects["duplicate"] += 1
-            excluded.add(stamp)
         seen.add(stamp)
-        if stamp % (SLOT * NS):
-            defects["misaligned"] += 1
-            continue
-        if low <= 0 or not (low <= opening <= high and low <= close <= high):
-            defects["ohlc_invalid"] += 1
-            continue
-        bars[stamp // NS] = (row, volume == 0, volume == 0 or trades == 0)
+        if not misaligned and not invalid_ohlc:
+            bars[stamp // NS] = (row, volume == 0, volume == 0 or trades == 0)
     for stamp in excluded:
         if stamp % (SLOT * NS) == 0:
             bars.pop(stamp // NS, None)
@@ -239,7 +240,9 @@ def bar_metrics(rows, start, end):
                       derived_share=ratio(bucket["derived"], len(day_rows)))
     expected = (end - start) // SLOT
     return bars, {
-        "expected": expected, "present": len(bars), "defects": defects, "daily": daily,
+        "expected": expected, "present": len(bars), "missing_slots": expected - len(bars),
+        "raw_rows_in_window": len(rows) - sum(stamp == end * NS for stamp, _ in rows),
+        "raw_defective_rows": defective_rows, "defects": defects, "daily": daily,
         "missing_share": ratio(expected - len(bars), expected),
         "longest_missing_slots": max(gaps, default=0),
         "missing_runs_over_12": sum(gap > 12 for gap in gaps),
@@ -285,7 +288,7 @@ def quote_metrics(samples, bars, start=None, end=None):
     reasons = {delay: Counter() for delay in LATENCIES}
     values = {delay: [] for delay in LATENCIES}
     delays = []
-    sample_count = present = ordering = cross_checked = cross_pass = 0
+    sample_count = present = ordering = ties = cross_checked = cross_pass = 0
     previous_stamp = start * NS if start is not None else None
     largest_gap = 0
     for close, rows in samples:
@@ -299,6 +302,7 @@ def quote_metrics(samples, bars, start=None, end=None):
                 if start * NS <= stamp <= end * NS:
                     largest_gap = max(largest_gap, stamp - previous_stamp)
                     previous_stamp = stamp
+        ties += sum(a == b for a, b in zip(stamps, stamps[1:]))
         index = bisect_right(stamps, close * NS - 1)
         if index < len(stamps):
             delays.append(Decimal(stamps[index] - close * NS) / NS)
@@ -319,23 +323,33 @@ def quote_metrics(samples, bars, start=None, end=None):
         valid = values[delay]
         spreads = [item[0] for item in valid]
         result[str(delay)] = {
-            "coverage": ratio(len(valid), sample_count), "reasons": reasons[delay],
+            "coverage": ratio(len(valid), sample_count), "valid_count": len(valid),
+            "reasons": reasons[delay],
             "spread_bps": quantiles(spreads), "median_half_spread_bps": quantiles(
                 [spread / 2 for spread in spreads]).get("p50"),
             "bid_usd": quantiles([item[1] for item in valid]),
             "ask_usd": quantiles([item[2] for item in valid]),
-            "both_sides_share_of_samples": {
-                str(size): ratio(sum(min(bid, ask) >= size for _, bid, ask in valid), sample_count)
-                for size in NOTIONALS},
+            "both_sides_counts": {
+                str(size): sum(min(bid, ask) >= size for _, bid, ask in valid) for size in NOTIONALS},
         }
-    report = {"sample_count": sample_count, "returned_share": ratio(present, sample_count),
-            "latencies_seconds": result, "ordering_violations": ordering,
-            "first_quote_delay_seconds": quantiles(delays), "cross_feed_checked": cross_checked,
-            "cross_feed_consistency": ratio(cross_pass, cross_checked)}
+        counts = result[str(delay)]["both_sides_counts"]
+        result[str(delay)].update(
+            both_sides_share_of_samples={size: ratio(count, sample_count) for size, count in counts.items()},
+            both_sides_share_of_valid={size: ratio(count, len(valid)) for size, count in counts.items()},
+        )
+        # Reasons and size counts retain their denominator independently of any threshold.
+    report = {
+        "sample_count": sample_count, "windows_with_quotes": present,
+        "returned_share": ratio(present, sample_count), "latencies_seconds": result,
+        "ordering_violations": ordering, "equal_timestamp_pairs": ties,
+        "first_quote_delay_seconds": quantiles(delays),
+        "cross_feed_diagnostic": {"checked": cross_checked, "inside_range": cross_pass,
+                                  "share": ratio(cross_pass, cross_checked)},
+    }
     if previous_stamp is not None:
         largest_gap = max(largest_gap, end * NS - previous_stamp) / NS
         report["largest_gap_between_observations_seconds"] = largest_gap
-        report["continuity_24h"] = "demonstrated" if largest_gap <= DAY and present else "unverified"
+        report["continuity_measurement"] = "sampled_observations_only"
     return report
 
 
@@ -369,7 +383,9 @@ def read_previous(folder):
 
 
 def compare(current, previous):
-    if previous["status"] != "collected" or current["window"] != previous["window"]:
+    if (previous["status"] != "collected"
+            or current["report_version"] != previous.get("report_version")
+            or current["window"] != previous["window"]):
         raise ValueError("prior run must be successful and use the identical window and sample count")
     if timestamp(current["started_utc"]) - timestamp(previous["started_utc"]) < DAY * NS:
         raise ValueError("revision runs must start at least 24 hours apart")
@@ -378,6 +394,7 @@ def compare(current, previous):
     days = {day: {"before": before[day], "after": after[day]}
             for day in after if before[day]["sha256"] != after[day]["sha256"]}
     return {"previous_started_utc": previous["started_utc"], "changed_days": days,
+            "changed_day_count": len(days), "compared_day_count": len(after),
             "changed_share": ratio(len(days), len(after))}
 
 
@@ -434,10 +451,16 @@ def main(argv=None):
             raise ValueError("end cannot have fractional seconds")
         end = end_stamp // NS
         start, closes = plan(end, args.days, args.quote_samples, now)
-        window = {"start_utc": utc_text(start), "end_utc": utc_text(end),
-                  "quote_samples": len(closes)}
-        report = {"status": "planned", "venue": "Alpaca US crypto", "symbol": SYMBOL,
-                  "window": window, "started_utc": utc_text(now)}
+        window = {
+            "start_utc": utc_text(start), "end_utc": utc_text(end), "quote_samples": len(closes),
+            "sample_closes_sha256": digest(encode(closes)), "sample_algorithm": "even-grid-v1",
+            "quote_window_radius_seconds": 120, "history_search_start_utc": "2015-01-01T00:00:00Z",
+        }
+        report = {
+            "report_version": REPORT_VERSION, "status": "planned", "venue": "Alpaca US crypto",
+            "symbol": SYMBOL, "window": window, "started_utc": utc_text(now),
+            "threshold_status": "UNVERIFIED", "threshold_scope": "Alpaca venue feasibility",
+        }
         if args.request:
             if args.output is None:
                 raise ValueError("--request requires a new output directory outside the clone")
@@ -450,6 +473,7 @@ def main(argv=None):
                 compare({**report, "bars": previous["bars"]}, previous)
             output_path.mkdir()
             output = output_path
+            (output / "sample-closes.json").write_bytes(encode(closes))
             collect(Transport(output), start, end, closes, report)
             report["status"] = "collected"
             if previous:

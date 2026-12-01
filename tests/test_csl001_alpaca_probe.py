@@ -49,9 +49,14 @@ class AlpacaTests(unittest.TestCase):
             probe.plan(END, 91, 2000, END + 120)
         with self.assertRaises(ValueError):
             probe.plan(END, 90, 2000, END + 119)
-        with patch.object(probe, "Transport") as transport, contextlib.redirect_stdout(io.StringIO()):
+        with (patch.object(probe, "Transport") as transport,
+              patch.object(probe.time, "time", return_value=END + 120),
+              contextlib.redirect_stdout(io.StringIO()) as output):
             self.assertEqual(probe.main(["--end", probe.utc_text(END)]), 0)
             transport.assert_not_called()
+        report = json.loads(output.getvalue())
+        self.assertEqual(report["threshold_status"], "UNVERIFIED")
+        self.assertEqual(report["window"]["sample_closes_sha256"], probe.digest(probe.encode(closes)))
 
     def test_timestamp_precision_and_pagination(self):
         self.assertEqual(probe.timestamp("2026-09-01T00:00:00.000000001Z"), START * probe.NS + 1)
@@ -84,6 +89,10 @@ class AlpacaTests(unittest.TestCase):
         self.assertEqual(metrics["zero_volume_share"], 7 / 12)
         self.assertEqual(metrics["defects"]["duplicate"], 1)
         self.assertEqual(metrics["defects"]["misaligned"], 1)
+        self.assertEqual(metrics["defects"]["nonascending"], 1)
+        self.assertEqual(metrics["raw_rows_in_window"], 15)
+        self.assertEqual(metrics["raw_defective_rows"], 2)
+        self.assertEqual(metrics["missing_slots"], 3)
         with self.assertRaisesRegex(ValueError, "missing bar field"):
             probe.bar_metrics([(START * probe.NS, {})], START, START + 300)
 
@@ -91,13 +100,17 @@ class AlpacaTests(unittest.TestCase):
         close = START + 300
         data = [(close, [quote(close - 61), quote(close + 1, ap=10000), quote(close + 30)]),
                 (close + 300, [])]
-        metrics = probe.quote_metrics(data, {})
+        metrics = probe.quote_metrics(iter(data), {}, START, END)
         self.assertEqual(metrics["returned_share"], 0.5)
         by_lag = metrics["latencies_seconds"]
         self.assertEqual(by_lag["0"]["reasons"]["stale"], 1)
         self.assertEqual(by_lag["10"]["reasons"]["invalid_prices"], 1)
         self.assertEqual(by_lag["60"]["coverage"], 0.5)
         self.assertEqual(by_lag["60"]["both_sides_share_of_samples"]["3000"], 0.5)
+        self.assertEqual(by_lag["60"]["both_sides_share_of_valid"]["3000"], 1)
+        self.assertEqual(by_lag["0"]["both_sides_share_of_valid"]["3000"], None)
+        self.assertEqual(metrics["continuity_measurement"], "sampled_observations_only")
+        self.assertEqual(metrics["cross_feed_diagnostic"]["share"], None)
         self.assertEqual(metrics["first_quote_delay_seconds"]["p50"], 1)
 
     def test_end_to_end_snapshot_and_revision(self):
@@ -122,7 +135,13 @@ class AlpacaTests(unittest.TestCase):
                     self.assertEqual(probe.main([*args, "--output", str(second),
                                                  "--revision-of", str(first)]), 0)
             report = probe.read_previous(second)
-            self.assertEqual(report["quotes"]["cross_feed_consistency"], 1)
+            self.assertEqual(report["quotes"]["cross_feed_diagnostic"],
+                             {"checked": 1, "inside_range": 1, "share": 1})
+            self.assertEqual(report["revision"]["changed_day_count"], 0)
+            self.assertEqual(report["revision"]["compared_day_count"], 1)
+            self.assertEqual(report["threshold_status"], "UNVERIFIED")
+            self.assertEqual(report["window"]["sample_closes_sha256"],
+                             probe.digest((second / "sample-closes.json").read_bytes()))
             self.assertEqual(report["revision"]["changed_days"], {})
             self.assertEqual(report["fees"]["tier_1_confirmation"], "manual_required")
             (second / "report.json").write_text("{}")
