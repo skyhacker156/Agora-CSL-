@@ -42,8 +42,9 @@
 | 6 | Execution release for attempt 4 | Used; attempt 4 ended INCOMPLETE / UNSEALED (SUB-015) |
 | 7 | GPT minimum correction for attempt 5 | Done: inline supervisor `c3ff4d3`; engine unchanged |
 | 8 | Execution releases for attempts 5 and 6 | Used. Attempt 5 ended by window closure; attempt 6 collected |
-| 9 | **Attempt 6 seal verification** (`--verify-snapshot`) and second anchor and copy | **Pending** (founder) |
-| 10 | **Supervisor null exit-code reconciliation** (Codex) | **Pending** |
+| 9 | Attempt 6 seal verification (original and backup) | **Done:** both `matched_external_digest` (SUB-016A) |
+| 9a | **Second independent digest anchor** (off the repository and off the machine) | **Outstanding unless confirmed** (instructions: attempt 6 record §6) |
+| 10 | **Supervisor null exit-code reconciliation** (Codex) | **Pending: not published** (no Codex commit after `c3ff4d3`). Collector exit code recorded as UNKNOWN |
 | 11 | **GPT canonical acceptance of attempt 6 as Run 1 of record** | **Pending** |
 | 12 | **Run 2 release** (≥ 2026-12-02T05:25:04Z; `--revision-of` attempt 6 with the anchored digest) | **Not released** |
 
