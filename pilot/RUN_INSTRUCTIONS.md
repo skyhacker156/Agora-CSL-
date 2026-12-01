@@ -1,6 +1,6 @@
 # CSL-001 feasibility execution: specification-side instructions
 
-**Authority: NONE for trading.** No credentials, no orders. **No market-data request until a separate execution release for attempt 4 is issued.**
+**Authority: NONE for trading.** No credentials, no orders. **Market-data collection is limited to the attempt 4 release (GPT, SUB-014). Run 2 requires a separate release.**
 
 ## Canonical command source
 
@@ -26,7 +26,7 @@
 | Run 01 attempt 1 | `2e7fc64` (v3) | FAILED: quote page budget (CX-11) | `evidence/CSL001_FEASIBILITY_RUN_1.md` |
 | Run 01 attempt 2 | `9a4128f` (v3) | FAILED: fee page HTTP 403 after market data completed | `evidence/CSL001_FEASIBILITY_RUN_1_ATTEMPT_2.md` |
 | Run 01 attempt 3 | `dc72c7e` (v4) | FAILED: socket timeout during quote collection (CX-17) | `evidence/CSL001_FEASIBILITY_RUN_1_ATTEMPT_3.md` |
-| **Run 01 attempt 4** | **`97b743f` (v5)** | **Not released** | Requires a Windows preflight, GPT closure of OA-03 and a separate execution release |
+| **Run 01 attempt 4** | **`97b743f` (v5)** | **Released (GPT)** | Seal-anchor record prepared on receipt of evidence |
 
 ## Gate state
 
@@ -35,9 +35,9 @@
 | 1 | FD03 | DECIDED (CONDITIONAL): Alpaca |
 | 2 | FD17 (PR-6 = 0) | DECIDED and AUTHORIZED |
 | 3 | OA-02 (fee isolation) | Technically closed by GPT |
-| 4 | OA-03 (transport resilience) | **Final candidate** (C1–C12 met; `reviews/CSL-001_OA03_RECONCILIATION.md`); GPT closure pending |
-| 5 | Windows offline preflight of `97b743f` | **Pending** (GPT conditional acceptance to run it) |
-| 6 | **Separate execution release for attempt 4** | **Required.** No request until issued |
+| 4 | OA-03 (transport resilience) | **Technically closed** (GPT; C1–C12 met) |
+| 5 | Windows offline preflight of `97b743f` | Result not relayed to Claude; covered by GPT's release |
+| 6 | **Execution release for attempt 4** | **Stands** (GPT, SUB-014). Collection is limited to this release; no additional collection |
 
 **FD18 is not a prerequisite** for venue-feasibility collection. It stays OPEN (`governance/FD18_DECISION_RECORD.md`). **PR-7** goes through `pilot/PR7_FEE_PROVENANCE_PROCEDURE.md` when `fees.status = "unavailable"`.
 

@@ -1,9 +1,9 @@
-# CSL-001 feasibility operational amendment OA-03 (version 2, FINAL CANDIDATE for GPT closure): bounded transport resilience
+# CSL-001 feasibility operational amendment OA-03 (version 2): TECHNICALLY CLOSED. Bounded transport resilience
 
 **Operation:** SUBUTAI SUB-012. **Activation: NONE.** **Formal feasibility: UNVERIFIED.**
 **Amends:** requirements revision 5 (file SHA-256 `3aee5a0a…b6b2`, unchanged), as amended by OA-01 v2 and OA-02 v2. **Scope: transport retry behaviour only.**
 **Cause:** Run 01 attempt 3 failed on `<urlopen error timed out>` (CX-17; `evidence/CSL001_FEASIBILITY_RUN_1_ATTEMPT_3.md`).
-**Status:** final candidate for GPT closure (SUB-012B). Not in force until GPT closure and a Windows preflight. Requirements §1–§4 are unchanged from version 1 (C12 was added in version 1, at `f82c644`).
+**Status:** **technical closure by GPT recorded (SUB-014: "preserve OA-03 technical closure"; the attempt 4 release stands).** Windows preflight result not relayed to Claude. Requirements §1–§4 are unchanged from version 1 (C12 was added in version 1, at `f82c644`).
 
 ## 0. Pinned implementation
 

@@ -30,6 +30,7 @@ CSL-001 compares simple exposure, SMA 20/50, the same strategy with one Sentinel
 - [FD18 decision candidate](reviews/CSL-001_FD18_DECISION_CANDIDATE.md), [SUB-008 fixed-quantity diagnostic](evidence/CSL001_SUB008_FIXED_QUANTITY_DIAGNOSTIC.md) and [FD18 accounting package](reviews/CSL-001_FD18_ACCOUNTING_DECISION_PACKAGE.md)
 - [FD18 founder decision package](reviews/CSL-001_FD18_FOUNDER_DECISION_PACKAGE.md) and **[signable FD18 decision record](governance/FD18_DECISION_RECORD.md)**
 - [SUB-009 accounting fixture reproduction](evidence/CSL001_SUB009_ACCOUNTING_FIXTURE_REPRODUCTION.md)
+- [SUB-014 methodological reconciliation](reviews/CSL-001_SUB014_METHODOLOGY_RECONCILIATION.md) and [Gemini verbatim archive](reviews/gemini/README.md)
 - [Run 01 attempt 3 (FAILED) custody record](evidence/CSL001_FEASIBILITY_RUN_1_ATTEMPT_3.md) and [OA-03 candidate (transport resilience)](pilot/FEASIBILITY_AMENDMENT_OA-03.md)
 - [PR-7 manual fee-provenance procedure](pilot/PR7_FEE_PROVENANCE_PROCEDURE.md)
 - [OA-02 candidate (fee isolation)](pilot/FEASIBILITY_AMENDMENT_OA-02.md) and [SUB-005 assessment](reviews/CSL-001_SUB005_ASSESSMENT.md)
