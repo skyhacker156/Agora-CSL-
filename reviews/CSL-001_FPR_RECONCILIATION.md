@@ -6,7 +6,7 @@ Responds to COP-001.1 §V (GPT threshold dispositions). Revised document: `pilot
 
 | Requirement | GPT disposition | Change in revision 3 | Resolving FPR |
 |---|---|---|---|
-| PR-1 | Conditional | Bounded search (two `limit=1` requests); thresholds tied to `age_days_at_end`, `longest_missing_slots` and `continuity_24h` | FPR-02 |
+| PR-1 | Conditional | Bounded search (two `limit=1` requests); thresholds tied to `age_days_at_end`, `longest_missing_slots` and `largest_gap_between_observations_seconds` | FPR-02 |
 | PR-2 | Conditional | Explicitly *sampled* coverage (`returned_share`); continuous coverage moved to a DERIVED diagnostic | FPR-02 |
 | PR-3 | Accepted | Unchanged; field mapping added | — |
 | PR-4 | Conditional | Slot states and defect-record accounting defined; defect cap of 26 records added | FPR-03 |
