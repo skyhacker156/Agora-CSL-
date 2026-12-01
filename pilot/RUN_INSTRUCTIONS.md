@@ -4,15 +4,15 @@
 
 ## Canonical command source
 
-**The only canonical PowerShell commands are in Codex's handoff under `execution/`.** Attempt 1 used `execution/CSL001_FEASIBILITY_RUN01.md` (`39b8a22`). Revised instructions for the corrected implementation are pending (SUB-004 §III), with a fresh attempt directory; `run-01` is never overwritten. GPT retrieves it from GitHub, reconciles it with this record and relays the commands to the founder. This file gives **no commands**, so there is only one command source. It records the pins, the gate state and the specification-side checks the handoff must satisfy.
+**The only canonical PowerShell commands are in Codex's handoff under `execution/`.** Attempt 1 used `execution/CSL001_FEASIBILITY_RUN01.md` (`39b8a22`). The current handoff is **`execution/CSL001_FEASIBILITY_SUB004.md` at `efbc4a5`** (fresh attempt directory; `run-01` is never overwritten), reconciled and relayed by GPT. GPT retrieves it from GitHub, reconciles it with this record and relays the commands to the founder. This file gives **no commands**, so there is only one command source. It records the pins, the gate state and the specification-side checks the handoff must satisfy.
 
 ## Pins
 
 | Item | Value |
 |---|---|
 | Feasibility requirements | `pilot/FEASIBILITY_REQUIREMENTS.md` **revision 5**, committed at `ec4cdb5407406df0e774d10d75debe01fc0876c2`; file SHA-256 `3aee5a0a7a73013fe90e65888f868f37478c898c192ce288f46bb819c31bb6b2` (unchanged since) |
-| Implementation | **Pending: corrected implementation under OA-01** (`pilot/FEASIBILITY_AMENDMENT_OA-01.md`). `2e7fc64` (`report_version` 3) is the record of Run 01 attempt 1 (FAILED, CX-11); it is not used for runs of record |
-| Implementation source hashes (LF) | Pending for the corrected commit (OA-C8). Attempt 1 (`2e7fc64`): `2d169101…0937`, `34ded241…871f` |
+| Implementation | **Codex `9a4128fd8c3f46e728589a16c5448a15675b374d`** (`report_version` 3), pinned under OA-01 v2 (`pilot/FEASIBILITY_AMENDMENT_OA-01.md`). `2e7fc64` is the record of Run 01 attempt 1 only (FAILED, CX-11) and is not used for runs of record |
+| Implementation source hashes (LF) | `csl001_alpaca_probe.py` `fc1e50fe66ccde82df0a78f4f1cda113489229470b97b8ae9a3fe41d1b58cb82`; `csl001_data_probe.py` `34ded241a51560091a0402f33b10c58b51599897b78b3aced376b1290359871f` (attempt 1 at `2e7fc64` had `2d169101…0937` for the probe file) |
 | Checkout | The founder's existing checkout `$HOME\Agora-CSL-CC02`, verified in PREFLIGHT-01. No new clone is required |
 | Window and samples | [2026-09-01T00:00:00Z, 2026-11-30T00:00:00Z), 90 days; N = 2,000; `window.sample_closes_sha256` = `1afb74e15bc99fd26977a8a0955cd57c0243e75a671d11c8507454e9e4776ed8` |
 | PR-6 | 0 changed canonical days (FD17, AUTHORIZED) |
@@ -24,8 +24,8 @@
 | 1 | FD03 | DECIDED (CONDITIONAL): Alpaca |
 | 2 | FD17 (PR-6 = 0) | **DECIDED and AUTHORIZED** (SUB-003) |
 | 3 | Windows offline preflight | **PASSED** (PREFLIGHT-01) |
-| 4 | Codex standalone handoff published | Done for attempt 1 (`39b8a22`). **Run 01 attempt 1 FAILED (CX-11)**: `evidence/CSL001_FEASIBILITY_RUN_1.md`. Corrected implementation and revised handoff pending (SUB-004) |
-| 5 | GPT review of the corrected implementation under OA-01 and the revised handoff | Pending |
+| 4 | Codex standalone handoff published | Attempt 1: `39b8a22` (**FAILED, CX-11**; `evidence/CSL001_FEASIBILITY_RUN_1.md`). Corrected: implementation `9a4128f`, handoff `efbc4a5` |
+| 5 | GPT review of the corrected implementation under OA-01 and the revised handoff | GPT source and test inspection done; OA-01 v2 submitted for closure. **PREFLIGHT-02 (Windows, offline) relayed; results pending** |
 | 6 | **Separate empirical execution release** | **Pending. Required before any Alpaca request** |
 
 ## Specification-side checks the handoff must satisfy

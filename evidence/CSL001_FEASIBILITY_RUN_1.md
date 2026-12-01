@@ -19,7 +19,7 @@ This record is the repository custody entry required by feasibility requirements
 | Seal verification | `--verify-snapshot` against this digest: **passed** (exit 0), as reported by the founder |
 | Retained files | 402 raw response files, plus the failure record, request log and seal (founder-reported) |
 | Second custody location | **Founder to confirm** (rev 5 §4a) |
-| `implementation_sha256` / `window.sample_closes_sha256` in the failure record | Not relayed to Claude. Expected to equal the pins, because the run used the verified PREFLIGHT-01 checkout; still to be confirmed from the retained `failure.json` |
+| `implementation_sha256` / `window.sample_closes_sha256` in the failure record | **Matched the original pins** (`2d169101…0937`, `34ded241…871f`; `1afb74e1…76ed8`). Confirmed by GPT from the founder's diagnostic transcript (SUB-004 closure preparation). CLAIM_BASIS for Claude's record: DOCUMENTED (GPT relay; Claude did not see the transcript) |
 | Raw market data | Not committed (custody rule) |
 
 **This attempt is preserved permanently.** Its directory is never overwritten, rerun into or deleted. Later attempts use fresh directories (SUB-004 §III).
@@ -70,3 +70,9 @@ The values are **partial observations of data availability (level 1)**. They say
 | FD03 | Unchanged: DECIDED (CONDITIONAL), Alpaca. A pagination limit is not a venue FAIL |
 | FD17 (PR-6 = 0) | Unchanged: authorized |
 | Next step | Codex corrected implementation, reviewed under operational amendment OA-01 (`pilot/FEASIBILITY_AMENDMENT_OA-01.md`); GPT acceptance; separate execution release |
+
+## 5. Addendum: SUB-004 closure preparation
+
+- Identity of the failed attempt confirmed as above. This record and the attempt-1 directory are **preserved unchanged** and are never reused (OA-01 §4).
+- Corrected implementation pinned under OA-01 version 2: Codex `9a4128f` (quote page budget 16, bar page budget 4, 1,000 rows per page, 8,500-request global cap); handoff `efbc4a5`.
+- Formal feasibility status: **UNVERIFIED** (unchanged).
