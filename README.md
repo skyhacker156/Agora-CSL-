@@ -12,11 +12,15 @@ CSL-001 compares simple exposure, SMA 20/50, the same strategy with one Sentinel
 
 ## Navigation
 - [Charter](CHARTER.md)
-- [Protocol candidate](protocols/CSL-001_v0.1.md)
+- [Protocol candidate v0.2](protocols/CSL-001_v0.2.md) (supersedes [v0.1](protocols/CSL-001_v0.1.md), preserved)
+- [D02 finding reconciliation](reviews/CSL-001_D02_RECONCILIATION.md)
+- [Freeze blockers](reviews/CSL-001_FREEZE_BLOCKERS.md)
+- [ERG provenance](provenance/ERG_PROVENANCE.md)
+- [Feasibility requirements](pilot/FEASIBILITY_REQUIREMENTS.md), [Codex probe compatibility](reviews/CSL-001_D02_CODEX_COMPATIBILITY.md) and [pilot specification](pilot/PILOT_SPEC.md)
 - [Founder decisions](governance/DECISIONS.md)
 - [Evidence rules](evidence/README.md)
 - [Threat register](reviews/THREATS.md)
-- [A-TEAM dispatch](dispatches/CSL-001_D01.md)
+- A-TEAM dispatches: [D01](dispatches/CSL-001_D01.md), [D02](dispatches/CSL-001_D02.md), [D02 return](dispatches/CSL-001_D02_RETURN.md)
 - [Roadmap](ROADMAP.md)
 
 ## Related research
