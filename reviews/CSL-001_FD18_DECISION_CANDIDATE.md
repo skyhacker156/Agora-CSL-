@@ -1,57 +1,68 @@
-# FD18 decision candidate: $50 experimental notional (NOT FROZEN)
+# FD18 decision candidate, version 2: A ($50 fixed notional) vs A′ (0.0005 BTC fixed quantity). NOT FROZEN
 
-**Operation:** SUBUTAI SUB-007. **Activation: NONE.** **Status: candidate for Gemini challenge and GPT reconciliation. FD18 remains OPEN. This document does not amend v0.2.**
-**Evidence base:** `evidence/CSL001_SUB006_LIQUIDITY_DIAGNOSTIC.md` (L1 to L6). No return or P&L has been computed by anyone.
+**Operation:** SUBUTAI SUB-008. **Activation: NONE.** **FD18 remains OPEN.** This document does not amend v0.2. Version 1 (`59c5bb8`) is preserved in git history.
+**Inputs:**
+- SUB-006 liquidity diagnostic (`evidence/CSL001_SUB006_LIQUIDITY_DIAGNOSTIC.md`);
+- Codex source review `483764d` (`evidence/CSL001_SUB007_ALPACA_SOURCE_REVIEW.md` on `codex/csl001-sub007-source-review`);
+- GPT's SUB-007 reconciliation;
+- Gemini's concerns (sustained, with GPT's qualifications). Claude has not received the verbatim text.
 
-## 1. Mandatory disclosure: capacity-informed selection after data exposure
+**Pending:** Codex's fixed-quantity coverage diagnostic (SUB-008 §III), and the asset-metadata interface for current minimums and increments.
+No return or P&L has been computed.
 
-Any notional chosen now is chosen **after** the team has seen displayed-liquidity data from the same venue (attempt 2, Sept–Nov 2026). This is disclosed in full:
+## 0. Correction to version 1
 
-| Fact | Status |
-|---|---|
-| Original notional | $3,000 (v0.2 §5.8). FD04 fallbacks $1,000 and $500. All set **before** any data |
-| Why it is being revisited | 0% both-side displayed coverage at $500 and above (L4). The original top-of-book fill model is unsupported (level 3). This is a capacity finding, not a performance finding |
-| What the candidate is selected from | **Only displayed-size distributions** (L1 to L6). No SMA, ERG, signal, return, P&L or C/B/D quantity was computed or seen |
-| Can the selection be tuned to outcomes? | **Not directly.** The evaluation window is prospective and unseen. Indirect risk: liquidity in Sept–Nov 2026 may not represent the prospective window |
-| Original protocol | Preserved unchanged in git history (v0.2 at `40e3150` and later). Any adoption needs a **new protocol revision** (v0.3) with a change log; the original is never rewritten |
+Version 1 §2 said per-trade returns, θ, the MEI and every statistical rule were "invariant to notional apart from minimum-increment rounding." **That overstated it, and it is withdrawn.**
+- Returns expressed in bps make the **cost per trade** proportional.
+- They do **not** make the **estimand** invariant, because the sizing rule changes **which opportunities are fillable** (§1, item 5).
+- They also leave quantity rounding, fee currency and dollar weighting unhandled (items 1 to 4).
 
-## 2. Why the notional does not change the statistical test
+Gemini's concern on this point is sustained.
 
-v0.2's estimand θ and the MEI are defined in **return per unit notional** (bps). Fees are proportional (25 bps per side), and spread costs are proportional to price. So per-trade returns, θ, the MEI and every statistical rule are **invariant to notional**, apart from minimum-increment rounding (to be checked against Codex's increment report).
+## 1. Reconciliation of the eight items
 
-The notional matters **only** for execution realism: whether the order fits within displayed top-of-book size. Lowering the notional therefore changes **no threshold**. It changes which execution claim the experiment can support.
+Status labels: **DOCUMENTED** (source review), **DERIVED** (reasoning or arithmetic), **ASSUMED**, **UNVERIFIED**.
 
-## 3. Candidates
+| # | Item | A: $50 fixed notional | A′: 0.0005 BTC fixed quantity | Proposed declaration |
+|---|---|---|---|---|
+| 1 | **Quantity rounding and minimums** | q = floor(50 / ask to the quantity step). With the archived 0.0001 BTC step (DOCUMENTED, historical), q is **stepwise and price-dependent**: 0.0008 at $60k, 0.0006 at $80k, 0.0005 at $90k–$100k, 0.0004 at $120k; notional $45–$50 (DERIVED). So A is effectively a **variable quantity** | 0.0005 = 5 × 0.0001 steps, on grid. ≥ 0.0001 minimum (DOCUMENTED, historical). Notional = 0.0005 × price | **Current** minimum quantity, step and minimum notional must be established from the asset-metadata interface (Codex, SUB-008 §III) before FD18 closes. **0.00025 and 0.00075 BTC are off the archived step grid**, so they are diagnostics only and infeasible as orders if that step applies |
+| 2 | **Entry and exit quantity accounting** | Same issue as A′ | **Material if buy fees are charged in BTC.** Alpaca documents fees "denominated in" the credited asset for coin pairs, and in USD on BTC/USD sells (DOCUMENTED). That implies the BTC/USD **buy** fee is taken in BTC (DERIVED, not confirmed). Then a 0.0005 BTC buy leaves 0.00049875 BTC, which a 0.0001 step can only sell as **0.0004 BTC**, stranding about **19.75%** as dust (DERIVED). At 0.001 BTC the stranded share is about 9.75% | Declare one primary accounting model **before** any computation. **Recommended:** (P) fee modelled as a proportional USD-equivalent charge on both legs, with exit quantity = entry quantity (v0.2 §5.7). **Plus a mandatory disclosed limitation:** in-kind BTC fees and step rounding may leave unsellable dust, which P ignores. PR-7 and Codex should confirm the fee currency and current step. A dust-explicit model is a sensitivity, never primary after the fact |
+| 3 | **Variable dollar exposure** | About constant ($45–$50; stepwise) | Proportional to price: $30 at $60k, $45 at $90k, $60 at $120k (DERIVED) | Dollar exposure differs across trades under A′ and, in steps, under A. **USD totals become price-weighted.** See item 4 |
+| 4 | **Return normalization** | r = net P&L ÷ actual entry notional | Same formula | **Primary statistics in return units:** θ, p_U, p_CS and LB95/UB95 use r per trade, equally weighted. Calendar contrasts (v0.2 §9.5: Σ(C) − Σ(B), drawdown, exposure-adjusted return) use **normalized P&L = r × N_ref**, with N_ref = $50 for both A and A′, so that arms and periods are weighted equally and are **not** price-weighted. Actual USD P&L is reported descriptively only |
+| 5 | **Fill eligibility and the estimand** | Eligible if ask size ≥ q at entry. Eligibility depends on **price × displayed BTC quantity** | Eligibility depends on **displayed BTC quantity only** | **The estimand is θ among opportunities fillable under sizing rule S, and it differs between A and A′.** If ERG labels correlate with displayed size (for example, thinner books in high-range periods), the fillable population interacts with treatment. Declarations: (a) **one primary rule S** fixed now; (b) the other rule's eligibility computed as a **pre-declared secondary**, since both come from the same recorded quotes; (c) fill rates **by ERG label** reported in the evaluation only (never in the pilot; P-3a stays label-blind); (d) the adequacy gate (unfillable ≤ 0.20) applies to S |
+| 6 | **Paired comparative design** | Preserved | Preserved | Sizing is a **ledger-level rule** applied identically before any arm is defined. B, C and every D draw stay subsets of the same FILLED ledger. D matches count within FILLED. The circular shift runs over the same ordered ledger. **No arm-specific sizing is permitted** |
+| 7 | **Prospective capacity validation** | Coverage falls if displayed BTC quantity × price falls below $50 | Coverage falls if the **displayed BTC quantity distribution itself changes** (venue or market-maker convention). **Price invariance holds only while the sizing convention persists** (Gemini, sustained) | (a) The adequacy gate (§10.1) makes a capacity collapse **INSUFFICIENT_SAMPLE**, never a re-sizing. (b) **No size change** after T0. (c) A pre-declared capacity monitor in the evaluation (share `INSUFFICIENT_SIZE` by week) is descriptive. (d) See item 8 for the out-of-sample check before freeze |
+| 8 | **Calibration-sample exposure** | $50 chosen from attempt 2 data (2026-09-01 to 2026-11-30) | 0.0005 BTC chosen from the same data | **Disclosed:** both candidates are capacity-informed from the Sept–Nov 2026 corpus. **That corpus is also the pilot window**, so P-3a evaluated there would be **in-sample**: it cannot validate the size. **Proposed:** P-3a's size validation uses a **window disjoint from the calibration corpus**, e.g. data after 2026-11-30 and before freeze, collected under a future release. Only displayed-size data was seen; no outcome quantity |
 
-| Option | Definition | For | Against |
-|---|---|---|---|
-| **A. $50 fixed notional** (examined, per SUB-007) | v0.2 §5.8 notional $50; q = 50 / ask | Highest round figure with ≥ 95% overall prevailing coverage (96.05%, L4) | Only about 1.5 points of margin over 95%. 15 of 90 days below 95% and 5 below 80% (L6). **Because displayed size is fixed in BTC (L3), a USD notional's coverage falls if BTC's price falls** during the prospective window |
-| **A′. Fixed BTC quantity** (variant for challenge) | q = a fixed BTC quantity (e.g. 0.0005 BTC, half the modal 0.001 BTC), notional = q × ask | Coverage is **invariant to BTC price**, because it tracks the sizing convention directly (L1, L3) | The notional varies with price. It departs further from v0.2's fixed-notional design. The quantity must respect venue minimums and increments (Codex report pending) |
-| **B. Depth-aware fill model** | Walk recorded order-book depth | Closer to executable reality | No historical depth on Alpaca; needs prospective book recording. A level-3 redesign with a long delay |
-| **C. Capacity caveat at $3,000** | Keep the notional; report fills as not executable at displayed size | No change to design | Conflicts with v0.2 §5.4 (entries would be about 100% `INSUFFICIENT_SIZE`); would need a protocol revision; it is effectively not an experiment on fillable trades |
-| **D. Venue reconsideration (FD03)** | Different quote venue | Possibly deeper books | FD03 Option B (Coinbase bars) does not change Alpaca quote depth. A new quote venue reopens feasibility from scratch |
+## 2. Comparison (pending Codex's diagnostic)
 
-## 4. Conditions any adopted notional must meet (proposed; none are new feasibility thresholds)
+| Criterion | A ($50) | A′ (0.0005 BTC) |
+|---|---|---|
+| Overall prevailing both-side coverage | 96.05% (measured, L4) | **Pending** (SUB-008 §III) |
+| Daily coverage | 15 of 90 days < 95%; 5 < 80% (L6) | Pending |
+| Price dependence of eligibility | Yes (USD threshold against a BTC-denominated book) | No, while the BTC sizing convention persists |
+| Order-grid conformity (archived step) | Requires rounding; stepwise quantity | On grid |
+| Dust risk under in-kind BTC fees | Present (step-dependent) | Present (about 20% at 0.0001 step), **if** the buy fee is in BTC |
+| Dollar weighting | ~Constant | Price-proportional; handled by normalization (item 4) |
+| Closeness to v0.2's fixed-notional design | Closer | Further |
 
-1. **Signal-time gate unchanged.** Pilot P-3a (entry coverage ≥ 0.95, unfillable ≤ 0.20 at signal times) is evaluated at the adopted size. Uniform-sample coverage (L4) is **not** a substitute: signals may cluster in thin periods.
-2. **Daily variability disclosed.** Day-level coverage (L6) is reported with the pilot. A pre-declared diagnostic counts evaluation days with coverage below 80%, reported, not gating.
-3. **Venue constraints.** The size must be at or above the documented minimum order quantity and notional, and respect increments (Codex report pending). If $50 or the chosen quantity is below a documented minimum, it is infeasible.
-4. **Claim scope narrowed.** Every result statement adds: "simulated at ≤ $50 (or q BTC) per trade, fillable at displayed Alpaca top of book; no claim about larger sizes, depth, queue position or actual fills."
-5. **Economic relevance disclosed.** At $50 per trade, with one position against the $3,000 I-1 reference capital, capital use is under 2%. CSL-001 remains a **component-efficacy** test in return terms. It is not evidence that the strategy can deploy meaningful capital.
-6. **Decision recorded before computation.** FD18 is decided and recorded in a v0.3 change log **before** any pilot computation that uses it, and is never revisited after pilot or evaluation outcomes are seen.
+## 3. Claude's assessment (not a decision)
 
-## 5. Claude's assessment (not a decision)
+- **Neither candidate is ready to decide.** Three facts are open: current minimum and step, buy-fee currency, and A′ coverage. All three can be settled without market contact (Codex metadata interface, PR-7 capture, Codex offline diagnostic).
+- **If the buy fee is in BTC and the step is 0.0001,** both candidates carry material dust risk. **Model P (proportional USD-equivalent fees, equal entry and exit quantity) with an explicit limitation** is then the simplest defensible primary. A dust-explicit model would add execution complexity that SUB-008 §I asks to avoid.
+- **A′ is preferable if** its coverage is comparable to A's: it removes the price-level dependence of eligibility, and it is order-grid-native. **A is preferable if** A′ coverage is materially lower, or if staying close to v0.2's fixed-notional semantics is valued more.
+- **Either way:**
+  - one primary sizing rule and one primary accounting model are declared before computation;
+  - the other rule is a pre-declared secondary;
+  - P-3a validation uses data **outside** the calibration corpus;
+  - no re-sizing after any pilot or evaluation output.
 
-- **A ($50) is defensible**, under the conditions in §4, as a capacity-constrained research notional. The disclosure in §1 is necessary and sufficient, because no outcome quantity was seen.
-- **A′ (fixed BTC quantity) is the more robust variant.** L3 shows sizing is in BTC, so a fixed-USD notional builds price-level dependence into fillability. If the prospective window's BTC price is meaningfully below Sept–Nov levels, $50 coverage would degrade, and P-3a would catch it only at pilot time. I recommend Gemini and GPT weigh A′ explicitly.
-- **Either way, the margin is thin.** 96% overall with poor days (L6) means P-3a at signal times is the real test. A P-3a FAIL at the adopted size should lead to options B or D, **not** to lowering the size again after seeing the pilot.
-- **Not recommended:** C, because it abandons fillability. B, as a CSL-001 step, because the delay is out of proportion to a component-efficacy question; B may be suitable for a later experiment.
-
-## 6. Open inputs before FD18 can be decided
+## 4. Open inputs
 
 | Input | Owner |
 |---|---|
-| Minimum order quantity and notional, increments, quote-size semantics, top-of-book representation | Codex documentation report (SUB-007 §IV) |
-| Challenge on capacity-informed selection, daily variability, signal-time representativeness, displayed vs simulated fills | Gemini (SUB-007 §V) |
-| Reconciliation | GPT |
-| Decision | Founder |
+| A′ (and 0.00025 / 0.00075 / 0.001 BTC) coverage, aggregate and daily, compared with $50 | Codex (offline, sealed attempt 2) |
+| Read-only asset-metadata interface for current `min_order_size`, `min_trade_increment`, `price_increment` | Codex (identify only; no credentialed call) |
+| Fee currency on BTC/USD buys; Tier 1 taker | Founder PR-7 capture (`pilot/PR7_FEE_PROVENANCE_PROCEDURE.md`), plus a reading |
+| Bounded challenge of the fixed-BTC candidate | Gemini |
+| Final founder decision package | GPT |

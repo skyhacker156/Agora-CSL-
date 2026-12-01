@@ -18,7 +18,7 @@
    ```powershell
    Get-ChildItem $HOME\CSL001-Fee-Provenance\fp-01 | Get-FileHash -Algorithm SHA256 | Format-List Path, Hash
    ```
-5. **Read the table.** Write down the **Tier 1** maker and taker rates exactly as displayed, with their volume band.
+5. **Read the table.** Write down the **Tier 1** maker and taker rates exactly as displayed, with their volume band. **Also record any statement of the currency fees are charged in**, especially whether a BTC/USD **buy** fee is taken in BTC. It bears on FD18 item 2 (exit quantity and dust). If the page does not say, record "not stated".
 6. **Second copy.** Copy the folder to your second custody location within 24 h.
 7. **Commit the record** `evidence/CSL001_FEE_PROVENANCE_01.md` containing:
    - URL, retrieval UTC, browser and version;
