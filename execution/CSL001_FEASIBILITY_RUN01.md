@@ -53,8 +53,9 @@ $PlanJson = py -3.12 -B $Probe --end $End --days 90 --quote-samples 2000
 if ($LASTEXITCODE -ne 0) { throw 'Offline plan failed.' }
 $Plan = $PlanJson | ConvertFrom-Json -ErrorAction Stop
 if ($Plan.report_version -ne 3 -or $Plan.status -ne 'planned' -or
-    $Plan.window.start_utc -ne '2026-09-01T00:00:00Z' -or
-    $Plan.window.end_utc -ne $End -or $Plan.window.quote_samples -ne 2000 -or
+    [DateTimeOffset]$Plan.window.start_utc -ne [DateTimeOffset]'2026-09-01T00:00:00Z' -or
+    [DateTimeOffset]$Plan.window.end_utc -ne [DateTimeOffset]$End -or
+    $Plan.window.quote_samples -ne 2000 -or
     $Plan.window.sample_closes_sha256 -ne '1afb74e15bc99fd26977a8a0955cd57c0243e75a671d11c8507454e9e4776ed8') {
     throw 'Plan does not match the frozen inputs.'
 }
