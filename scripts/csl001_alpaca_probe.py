@@ -153,7 +153,11 @@ def fetch_rows(http, kind, start, end, *, earliest=False):
         token = payload["next_page_token"]
         if token is not None and (not isinstance(token, str) or not token or len(token) > 2048):
             raise ValueError("invalid pagination token")
-        if earliest or token is None:
+        if earliest:
+            if not rows and token is not None:
+                raise ValueError(f"{kind} history lookup inconclusive: empty first page has a continuation")
+            return rows
+        if token is None:
             return rows
         if token in tokens:
             raise ValueError("repeated pagination token")
@@ -172,7 +176,7 @@ def bar_metrics(rows, start, end):
     defects = Counter()
     excluded = set()
     previous = -1
-    defective_rows = 0
+    defective_rows = timestamp_defective_rows = 0
     for stamp, row in rows:
         try:
             opening, high, low, close, volume, trades = (numeric(row[key]) for key in fields)
@@ -189,6 +193,7 @@ def bar_metrics(rows, start, end):
         for name, found in (("nonascending", nonascending), ("duplicate", duplicate),
                             ("misaligned", misaligned), ("ohlc_invalid", invalid_ohlc)):
             defects[name] += found
+        timestamp_defective_rows += nonascending or duplicate or misaligned
         defective_rows += nonascending or duplicate or misaligned or invalid_ohlc
         if nonascending or duplicate:
             excluded.add(stamp)
@@ -242,7 +247,8 @@ def bar_metrics(rows, start, end):
     return bars, {
         "expected": expected, "present": len(bars), "missing_slots": expected - len(bars),
         "raw_rows_in_window": len(rows) - sum(stamp == end * NS for stamp, _ in rows),
-        "raw_defective_rows": defective_rows, "defects": defects, "daily": daily,
+        "raw_defective_rows": defective_rows, "timestamp_defective_rows": timestamp_defective_rows,
+        "defects": defects, "daily": daily,
         "missing_share": ratio(expected - len(bars), expected),
         "longest_missing_slots": max(gaps, default=0),
         "missing_runs_over_12": sum(gap > 12 for gap in gaps),
@@ -343,6 +349,7 @@ def quote_metrics(samples, bars, start=None, end=None):
         "returned_share": ratio(present, sample_count), "latencies_seconds": result,
         "ordering_violations": ordering, "equal_timestamp_pairs": ties,
         "first_quote_delay_seconds": quantiles(delays),
+        "first_quote_delay_censored": sample_count - len(delays),
         "cross_feed_diagnostic": {"checked": cross_checked, "inside_range": cross_pass,
                                   "share": ratio(cross_pass, cross_checked)},
     }
@@ -373,24 +380,37 @@ def seal(output):
 
 
 def read_previous(folder):
-    previous = json.loads((folder / "seal.json").read_bytes())
-    if set(previous) != {file.name for file in folder.iterdir()} - {"seal.json"}:
+    files = {file.name: file for file in folder.iterdir()}
+    for file in files.values():
+        if file.is_symlink() or not file.is_file():
+            raise ValueError(f"prior snapshot contains a nonregular entry: {file.name}")
+    required = {"seal.json", "report.json", "sample-closes.json", "requests.jsonl"}
+    if not required <= files.keys() or "failure.json" in files:
+        raise ValueError("prior snapshot must be a sealed successful collection")
+    previous = json.loads(files.pop("seal.json").read_bytes())
+    if not isinstance(previous, dict) or previous.keys() != files.keys():
         raise ValueError("prior snapshot has missing or unexpected files")
     for name, expected in previous.items():
-        if digest((folder / name).read_bytes()) != expected:
+        if digest(files[name].read_bytes()) != expected:
             raise ValueError(f"prior snapshot hash mismatch: {name}")
-    return json.loads((folder / "report.json").read_bytes())
+    report = json.loads(files["report.json"].read_bytes())
+    if report["window"]["sample_closes_sha256"] != previous["sample-closes.json"]:
+        raise ValueError("prior sample-close digest does not match its report")
+    return report
 
 
 def compare(current, previous):
     if (previous["status"] != "collected"
             or current["report_version"] != previous.get("report_version")
+            or current["implementation_sha256"] != previous.get("implementation_sha256")
             or current["window"] != previous["window"]):
-        raise ValueError("prior run must be successful and use the identical window and sample count")
+        raise ValueError("prior run must be successful and use identical probe sources and inputs")
     if timestamp(current["started_utc"]) - timestamp(previous["started_utc"]) < DAY * NS:
         raise ValueError("revision runs must start at least 24 hours apart")
     before = previous["bars"]["daily"]
     after = current["bars"]["daily"]
+    if before.keys() != after.keys():
+        raise ValueError("prior and current UTC day inventory differ")
     days = {day: {"before": before[day], "after": after[day]}
             for day in after if before[day]["sha256"] != after[day]["sha256"]}
     return {"previous_started_utc": previous["started_utc"], "changed_days": days,
@@ -458,6 +478,10 @@ def main(argv=None):
         }
         report = {
             "report_version": REPORT_VERSION, "status": "planned", "venue": "Alpaca US crypto",
+            "implementation_sha256": {
+                name: digest(Path(__file__).with_name(name).read_bytes())
+                for name in ("csl001_alpaca_probe.py", "csl001_data_probe.py")
+            },
             "symbol": SYMBOL, "window": window, "started_utc": utc_text(now),
             "threshold_status": "UNVERIFIED", "threshold_scope": "Alpaca venue feasibility",
         }
@@ -480,11 +504,13 @@ def main(argv=None):
                 report["revision"] = compare(report, previous)
             (output / "report.json").write_bytes(encode(report) + b"\n")
             seal(output)
-    except (ValueError, OSError, URLError, KeyError, TypeError) as exc:
+    except (ValueError, OSError, URLError, KeyError, TypeError, KeyboardInterrupt) as exc:
+        error = str(exc) or type(exc).__name__
         if output is not None:
-            (output / "failure.json").write_bytes(encode({"status": "failed", "error": str(exc)}))
+            failure = {**report, "status": "failed", "error": error}
+            (output / "failure.json").write_bytes(encode(failure))
             seal(output)
-        parser.exit(1, f"probe failed: {exc}\n")
+        parser.exit(1, f"probe failed: {error}\n")
     print(encode(report).decode())
     return 0
 

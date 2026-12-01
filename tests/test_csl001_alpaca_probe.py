@@ -92,6 +92,7 @@ class AlpacaTests(unittest.TestCase):
         self.assertEqual(metrics["defects"]["nonascending"], 1)
         self.assertEqual(metrics["raw_rows_in_window"], 15)
         self.assertEqual(metrics["raw_defective_rows"], 2)
+        self.assertEqual(metrics["timestamp_defective_rows"], 2)
         self.assertEqual(metrics["missing_slots"], 3)
         with self.assertRaisesRegex(ValueError, "missing bar field"):
             probe.bar_metrics([(START * probe.NS, {})], START, START + 300)
@@ -112,6 +113,7 @@ class AlpacaTests(unittest.TestCase):
         self.assertEqual(metrics["continuity_measurement"], "sampled_observations_only")
         self.assertEqual(metrics["cross_feed_diagnostic"]["share"], None)
         self.assertEqual(metrics["first_quote_delay_seconds"]["p50"], 1)
+        self.assertEqual(metrics["first_quote_delay_censored"], 1)
 
     def test_end_to_end_snapshot_and_revision(self):
         close = START + 300
@@ -126,7 +128,11 @@ class AlpacaTests(unittest.TestCase):
             first = root / "first"
             second = root / "second"
             args = ["--end", probe.utc_text(END), "--days", "1", "--quote-samples", "1", "--request"]
-            with patch.object(probe, "Transport", side_effect=[responses(), responses()]), (
+            def transport(output):
+                (output / "requests.jsonl").touch()
+                return responses()
+
+            with patch.object(probe, "Transport", side_effect=transport), (
                 contextlib.redirect_stdout(io.StringIO())
             ):
                 with patch.object(probe.time, "time", return_value=END + 120):
@@ -147,6 +153,53 @@ class AlpacaTests(unittest.TestCase):
             (second / "report.json").write_text("{}")
             with self.assertRaisesRegex(ValueError, "hash mismatch"):
                 probe.read_previous(second)
+
+    def test_empty_page_and_bounded_history(self):
+        record = quote(START)
+        fake = FakeHTTP([page("quotes", [], "more"), page("quotes", [record])])
+        self.assertEqual(probe.fetch_rows(fake, "quotes", START, END), [record])
+        fake = FakeHTTP([page("quotes", [], "more")])
+        with self.assertRaisesRegex(ValueError, "history lookup inconclusive"):
+            probe.fetch_rows(fake, "quotes", START, END, earliest=True)
+        self.assertEqual(fake.requests, 1)
+
+    def test_inclusive_staleness_and_api_tie_order(self):
+        close = START + 300
+        data = [(close, [quote(close - 50, ap=10000), quote(close - 50)])]
+        result = probe.quote_metrics(data, {})
+        self.assertEqual(result["equal_timestamp_pairs"], 1)
+        self.assertEqual(result["latencies_seconds"]["10"]["valid_count"], 1)
+        self.assertEqual(result["latencies_seconds"]["60"]["reasons"]["stale"], 1)
+
+    def test_revision_rejects_different_sources_or_day_inventory(self):
+        fields = {"status": "collected", "report_version": 2, "window": {},
+                  "implementation_sha256": {"probe": "a"}, "bars": {"daily": {}}}
+        previous = dict(fields, started_utc=probe.utc_text(START))
+        current = dict(fields, started_utc=probe.utc_text(END))
+        with self.assertRaisesRegex(ValueError, "identical probe sources"):
+            probe.compare(dict(current, implementation_sha256={"probe": "b"}), previous)
+        with self.assertRaisesRegex(ValueError, "UTC day inventory"):
+            probe.compare(dict(current, bars={"daily": {"2026-09-01": {}}}), previous)
+        with self.assertRaisesRegex(ValueError, "at least 24 hours"):
+            probe.compare(dict(current, started_utc=probe.utc_text(END - 1)), previous)
+
+    def test_interrupted_collection_preserves_sealed_plan(self):
+        args = ["--end", probe.utc_text(END), "--days", "1", "--quote-samples", "1", "--request"]
+        with TemporaryDirectory() as temp:
+            output = Path(temp) / "interrupted"
+            with (patch.object(probe, "collect", side_effect=KeyboardInterrupt),
+                  patch.object(probe.time, "time", return_value=END + 120),
+                  contextlib.redirect_stderr(io.StringIO()),
+                  self.assertRaises(SystemExit)):
+                probe.main([*args, "--output", str(output)])
+            failure = json.loads((output / "failure.json").read_bytes())
+            seal = json.loads((output / "seal.json").read_bytes())
+            self.assertEqual(failure["status"], "failed")
+            self.assertEqual(failure["threshold_status"], "UNVERIFIED")
+            self.assertEqual(seal["sample-closes.json"], failure["window"]["sample_closes_sha256"])
+            with self.assertRaisesRegex(ValueError, "sealed successful collection"):
+                probe.read_previous(output)
+
 
     def test_429_retry_is_logged_and_bounded(self):
         class Response(io.BytesIO):
