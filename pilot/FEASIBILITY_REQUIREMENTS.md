@@ -1,10 +1,30 @@
-# CSL-001 market-data feasibility requirements (revision 3)
+# CSL-001 market-data feasibility requirements (revision 4, CC-02 candidate)
 
-**Status:** CANDIDATE for GPT threshold acceptance (COP-001.1 §V). Not yet pinned. **No Alpaca feasibility data may be collected until this revision is accepted and pinned.**
+**Status:** CC-02 candidate under SUB-001. Revision 3 (Claude `ab978b1`) is the CC-01 baseline and is preserved in git history. Not yet pinned. **No Alpaca feasibility data may be collected until this revision is accepted and pinned.**
 **Venue:** Alpaca US crypto v1beta3 (FD03 = Option A, conditional on this document). **Activation: NONE.**
-**Implementation reviewed against:** Codex `87bd46caed592be0e47c3389154090735a06bb64` (`scripts/csl001_alpaca_probe.py`, `report_version` 2). Every threshold below names the report field it is evaluated on. A report whose `report_version` is not 2 is UNVERIFIED until this mapping is re-checked. (The first draft of this revision mapped to `fa9d46d`; Codex pushed `87bd46c` during drafting, and the mapping was updated before publication.)
+**Implementation reviewed against:**
+- CC-01 mapping: verified at Codex `87bd46c` (`report_version` 2).
+- CC-02 mapping additionally requires four fields: `bars.timestamp_defective_rows`, `quotes.first_quote_delay_censored`, `implementation_sha256` and `sample_closes_sha256`. Codex proposes them in `38e9707` (`codex/csl001-cc01-audit`). Claude read that commit only; it is not pinned.
+- The CC-02 Codex commit must emit all four fields. A report lacking any of them leaves the dependent requirement UNVERIFIED.
+- Every threshold below names the report field it is evaluated on.
 **Requirement inventory:** gating PR-1, PR-2, PR-3, PR-4, PR-4b, PR-5, PR-6, PR-7, PR-8; diagnostics D-1 (= former PR-4a) to D-5.
-**Changes from revision 2:** resolve FPR-01 to FPR-07. See `reviews/CSL-001_FPR_RECONCILIATION.md`.
+**Changes from revision 3 (SUB-001):**
+- SUB-01: PR-6 justification and canonical snapshot custody (§4a).
+- SUB-02: continuous-coverage inference removed (§5).
+- PR-8 controlling metric selected (Codex CC-01 audit finding).
+- Sample-list hash recorded (§2).
+- Evidentiary-level scope stated (§0).
+
+See `reviews/CSL-001_SUB001_RECONCILIATION.md`. Revision 3's changes from revision 2 (FPR-01 to FPR-07) are in `reviews/CSL-001_FPR_RECONCILIATION.md`.
+
+## 0. Evidentiary scope (SUB-001 §III)
+
+This document addresses **level 1 only: data availability and structural integrity.** All gating requirements passing does **not** establish:
+- level 2, statistical and experimental suitability (the pilot, P-1 to P-6);
+- level 3, execution-model validity (signal-time quote coverage, causal boundaries, displayed-quote fills);
+- level 4, incremental economic value (the frozen evaluation).
+
+Each level is assessed separately. A pass at one level never stands in for the next.
 
 ## 1. Constraints on the canonical probe
 
@@ -18,9 +38,9 @@
 
 | Input | Value |
 |---|---|
-| Probe commit | The Codex commit accepted at the convergence gate (currently `87bd46c`, `report_version` 2; pinned in the acceptance record) |
+| Probe commit | The Codex commit accepted at the CC-02 convergence gate. It must emit the CC-02 fields above; pinned in the acceptance record together with its `report_version` and `implementation_sha256` |
 | Window W | **[2026-09-01T00:00:00Z, 2026-11-30T00:00:00Z)**: 90 days, 25,920 five-minute slots. CLI: `--end 2026-11-30T00:00:00Z --days 90` |
-| Quote samples | **N = 2,000** bar closes, deterministic: close_i = start + (⌊i · 25,920 / 2,000⌋ + 1) · 300 s, for i = 0 … 1,999 (as in `plan()`). No randomness. |
+| Quote samples | **N = 2,000** bar closes, deterministic: close_i = start + (⌊i · 25,920 / 2,000⌋ + 1) · 300 s, for i = 0 … 1,999 (as in `plan()`). No randomness. First close 1788221100 (2026-09-01T00:05:00Z); last 1795993200. SHA-256 of the ordered epoch-second list as compact JSON (`[1788221100,…]`, no spaces): `1afb74e15bc99fd26977a8a0955cd57c0243e75a671d11c8507454e9e4776ed8`. Computed independently by Codex (CC-01 audit) and by Claude (COMPUTED); the two match. |
 | Quote request per sample | [close − 120 s, close + 120 s], `sort=asc`, ≤ 4 pages × 1,000 rows |
 | Latencies λ | {0, 10, 60} s. **Gating at λ = 10 s only.** |
 | Validity rules | Prevailing quote = last quote with t ≤ close + λ. Valid if age ≤ 60 s, bid > 0, ask > bid, both sizes > 0, spread ≤ 100 bps |
@@ -58,15 +78,15 @@ Each gating requirement gets exactly one outcome:
 | PR-4 | Missing bars and defect accounting (FPR-03) | `bars.missing_share`, `bars.days_over_20pct_missing`, `bars.missing_runs_over_12`, `bars.raw_defective_rows` | `missing_share` ≤ 0.05 **and** `days_over_20pct_missing` ≤ 3 **and** `missing_runs_over_12` ≤ 3 **and** `bars.raw_defective_rows` ≤ 26 (distinct defective rows) |
 | PR-4b | Quote-derived bar prevalence (accepted; unchanged) | `bars.quote_derived_share`, `bars.majority_derived_share`, `bars.complete_12_bar_windows` | Both shares ≤ 0.50 and `complete_12_bar_windows` > 0 |
 | PR-5 | Quote validity and spread at λ = 10 s (FPR-04) | `quotes.latencies_seconds["10"].coverage`, `quotes.latencies_seconds["10"].spread_bps.p50` | `coverage` ≥ 0.95 **and** `p50` ≤ 25 bps |
-| PR-6 | Revision and snapshot integrity (FPR-05) | Run 2 `revision.changed_days`; both runs' `seal.json` verify | Both seals verify **and** the number of changed days ≤ 3 |
+| PR-6 | Revision and snapshot integrity (FPR-05, SUB-01) | Run 2 `revision.changed_days`; both runs' `seal.json` verify; run 2's `implementation_sha256` and `sample_closes_sha256` equal run 1's | Both seals verify **and** implementation and sample identity match **and** the number of changed days ≤ 3. This is a **material relaxation** of revision 2's effective zero-day rule; justification and custody in §4a |
 | PR-7 | Fee provenance (accepted; clarified) | `fees.source_url`, `fees.sha256`, `fees.retrieved_utc`, plus a manual reading of the retained fee response recorded in the review | Fee response retained and the Tier 1 taker value read and recorded. **PR-7 cannot FAIL FD03.** A taker fee other than 25 bps updates v0.2 §5.6 and c_rt. |
-| PR-8 | Timestamp consistency (FPR-06) | `quotes.ordering_violations`, `bars.defects.nonascending` + `.duplicate` + `.misaligned` | `ordering_violations` = 0 **and** the bar timestamp defects sum to ≤ 26 records (0.1% of slots) |
+| PR-8 | Timestamp consistency (FPR-06) | `quotes.ordering_violations`, **`bars.timestamp_defective_rows`** (controlling) | `ordering_violations` = 0 **and** `timestamp_defective_rows` ≤ 26 (distinct rows with any timestamp defect; 0.1% of slots). The category counts in `bars.defects` are reported but not used: one row can fall into several categories, so a sum can disagree with the distinct-row count (Codex CC-01 audit). If the pinned implementation does not emit `timestamp_defective_rows`, PR-8 is UNVERIFIED |
 
 ### Accounting definitions (FPR-03)
 
 - **Slot states:** each of the 25,920 slots is either VALID (exactly one record, on grid, in order, OHLC-consistent) or NON-VALID.
 - **Missing share:** `bars.missing_share` = NON-VALID / 25,920. Defective records are excluded from VALID, so they count as missing.
-- **Defect records:** `bars.raw_defective_rows` counts distinct defective rows and is used for the PR-4 cap. `bars.defects` counts by category, so a row may appear in several categories; it is used for the PR-8 timestamp subset. A defective row both makes its slot NON-VALID (PR-4 share) and counts toward the caps.
+- **Defect records:** `bars.raw_defective_rows` counts distinct defective rows (any defect) and is used for the PR-4 cap. `bars.timestamp_defective_rows` counts distinct rows with a timestamp defect and is used for PR-8. `bars.defects` counts by category, so a row may appear in several categories; it is diagnostic only. A defective row both makes its slot NON-VALID (PR-4 share) and counts toward the caps.
 - **Fatal rows:** bars with invalid volume or trade count abort the run (integrity error), so the run is UNVERIFIED.
 
 ### Quote denominators and timing (FPR-04)
@@ -76,6 +96,30 @@ Each gating requirement gets exactly one outcome:
 - **Timestamp:** the Alpaca quote `t`, with no latency correction. Ties resolve to the last quote in API order.
 - **First-quote delay:** first quote with t ≥ close within +120 s. Samples with none are censored (diagnostic D-4).
 
+## 4a. PR-6 justification and canonical snapshot custody (SUB-01)
+
+### Why PR-6 permits up to 3 changed days
+
+1. **What it measures.** Two pulls of the same 90-day historical window, started ≥ 24 h apart, compared by per-UTC-day hash. This detects late changes to data that is 1 to 90 days old. It **does not** detect revisions in the first hour after a bar closes (see §4a residual).
+2. **Why non-zero does not threaten dataset integrity.** CSL-001 never re-fetches its inputs. Under the custody rules below, the first sealed snapshot is canonical. A later revision cannot change the data any analysis uses. PR-6 therefore gates **provider stability** (systematic recomputation of history), not contamination.
+3. **Scale** (DERIVED). If each bar is revised independently with probability p, a day changes with probability 1 − (1 − p)^288 ≈ 288p. Three of 90 days (3.3%) corresponds to p ≈ 1.2 × 10⁻⁴, about one bar in 8,600, or roughly 3 bars in 25,920. At or below that, revisions are consistent with isolated corrections. Above it, they suggest systematic back-filling, and FD03 should be reopened.
+4. **The number 3 itself is ASSUMED.** It is a judgement fixed before any data. The alternatives offered to GPT in the CC-01 return were (i) zero tolerance with slot-level characterisation, and (ii) a non-gating count. Whichever GPT accepts is pinned. It is never chosen after seeing data.
+
+### Canonical snapshot custody
+
+| Rule | Feasibility runs | Prospective evaluation (forward requirement, FD12) |
+|---|---|---|
+| Canonical copy | Run 1's sealed output directory | The first sealed snapshot of each UTC day that meets v0.2 §3.3 |
+| Run 2 / later pulls | Comparison only; never replaces run 1 | Revision detection only; never replaces the canonical copy |
+| Location | Outside the clone, on the founder's machine | Same |
+| Second copy | Founder copies the whole sealed directory to a second location (e.g. cloud drive) within 24 h | Same, weekly at minimum |
+| Repository record | Within 24 h of each run, a commit on a Claude or founder branch adds `evidence/CSL001_FEASIBILITY_RUN_<n>.md` with the SHA-256 of `seal.json`, the run's `implementation_sha256`, `sample_closes_sha256`, start and end UTC, and status. Raw market data is not committed | Weekly day-hash manifest committed (v0.2 §3.6) |
+| External anchoring | As provided by Codex SUB-04, once accepted | Same |
+| Failed runs | Retained, sealed and recorded the same way | Same |
+| Integrity check before any use | Seal verified against the committed `seal.json` hash | Same |
+
+**Residual (recorded, not resolved here).** Revisions within the first hour after a bar closes are not measured by any feasibility requirement. In the prospective evaluation, a snapshot taken later than about 60 minutes after bar close could contain revisions that a live system would not have seen at decision time. This is a **level-3 (execution-model validity)** limit. It is carried to FD12. A prospective collection cadence that snapshots each bar close to +60 min is the expected remedy, decided at the pilot-specification stage.
+
 ## 5. Diagnostics (reported; never gating)
 
 | ID | Diagnostic | Field | Use |
@@ -83,9 +127,9 @@ Each gating requirement gets exactly one outcome:
 | D-1 (= PR-4a) | Zero-volume share | `bars.zero_volume_share`, `bars.daily[*].zero_share` | Context for PR-4b |
 | D-2 | Cross-feed consistency: prevailing midpoint at the open of a quote-derived bar lies in [low, high] | `quotes.cross_feed_diagnostic.share`, `.checked`, `.inside_range` | Retained as a diagnostic (FPR-06). Alpaca does not document exactly how quote-derived OHLC is constructed, so a threshold would test an undocumented semantic |
 | D-3 | Size coverage at $500 / $1,000 / $3,000 | `quotes.latencies_seconds["10"].both_sides_share_of_samples` | **FD04 trigger:** < 0.80 at $3,000 starts the notional fallback; it never fails FD03 |
-| D-4 | First-quote delay quantiles; censored count | `quotes.first_quote_delay_seconds` (censored count not yet emitted; CX-12) | FD10 (λ) |
+| D-4 | First-quote delay quantiles; censored count | `quotes.first_quote_delay_seconds`, `quotes.first_quote_delay_censored` | FD10 (λ) |
 | D-5 | Equal-timestamp quote pairs (tie frequency) | `quotes.equal_timestamp_pairs` | Context for the tie rule (FPR-04) |
-| — | Continuous quote coverage | Not directly measured | **CLAIM_BASIS = DERIVED.** Alpaca documents quote-derived bars for no-trade intervals, so a VALID bar implies quote activity in its slot. Continuous coverage is therefore inferred from PR-4, not observed. Sampled coverage (PR-2) is OBSERVED |
+| — | Continuous quote coverage | **Not measured; no claim made** (SUB-02) | The revision 3 inference from bar presence to continuous quote coverage is **withdrawn**. Alpaca does not document that a present bar implies quotes throughout its slot, so the inference had no support. Feasibility establishes **sampled** coverage only (PR-2, PR-5, at 2,000 pre-set closes). Coverage at strategy signal times is a pilot requirement (P-3a, level 3) |
 
 ## 6. FD03 decision rule
 

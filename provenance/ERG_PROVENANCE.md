@@ -63,3 +63,18 @@ Cost: the "Sentinel" label is nominal. Benefit: no adaptation ambiguity, and the
 - Claude saw F01's summary figures for E22 before proposing ERG.
 - No ERG outcome on any BTC/USD 5-minute data has been computed by anyone as far as Claude knows.
 - The pilot computes ERG acceptance rates only (P-5), never ERG-conditioned returns.
+
+## 7. E21/E22 provenance restrictions (SUB-001)
+
+These apply to any antecedent material supplied for FD08 Path A. FD08 is still PENDING CONFIRMATION, and the restrictions apply whichever way it is decided.
+
+| # | Restriction |
+|---|---|
+| R1 | **Intake.** Only source code and configuration files are accepted. Market data, outcome records, result files, seals and evidence ZIPs from E21/E22 are **not** committed to Agora-CSL- and **not** read by Claude for this purpose. Code and configuration may embed outcome-derived constants (for example, a threshold chosen after E22). Any such constant is flagged in the mapping and treated as exposure. |
+| R2 | **Identity.** Each file is committed read-only under `provenance/antecedents/`, with its SHA-256, original filename, the archive or commit it came from, and the founder's attestation of origin. CLAIM_BASIS: DOCUMENTED (founder attestation). It is not independently authenticated, because the archives are private. |
+| R3 | **No modification.** Ripeness evidence, archives and repository bytes are never edited. Agora holds copies only. |
+| R4 | **No outcome-based tuning.** The CSL-001 adaptation may change horizon, universe and cost inputs only as named, recorded design choices. It must not use E21/E22 outcomes (net results, matched-decision deltas, coverage results) to choose any CSL-001 parameter, threshold or window. Where an E22 parameter was itself chosen after E22 outcomes were seen, the mapping must say so. |
+| R5 | **No equivalence claim before review.** Until GPT has judged the adapted rule the same mechanism (FB-02), CSL-001 text says "ERG (adapted from the E21/E22 range-qualification rule, equivalence not established)". If GPT judges it a new mechanism, the label reverts to CSL-native (Path B fallback). |
+| R6 | **No evidence transfer.** E21/E22 results are not evidence for or against ERG in CSL-001, in either direction. The E22 antecedent figures stay DOCUMENTED (F01), not reproduced. |
+| R7 | **Exposure records.** Claude's exposure record is updated to list every antecedent file read. Any reviewer who reads E21/E22 outcomes records that exposure before reviewing CSL-001 results. |
+| R8 | **Timing.** The antecedent mapping and any resulting change to v0.2 §7 must be pinned before freeze (FB-02). Neither may change after prospective evaluation begins. |

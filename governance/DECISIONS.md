@@ -3,7 +3,7 @@ Status values: OPEN (no decision), DECIDED (CONDITIONAL) (decided, subject to a 
 
 Current: **FD03 DECIDED (CONDITIONAL)**; **FD08 PENDING CONFIRMATION**; all others **OPEN**.
 
-Revision 2 (D02, 2026-11-30): FD01–FD07 unchanged in substance, with D02 recommendations added. FD08–FD16 are new. Revision 3 (2026-11-30): FD03 decided (conditional); FD08 selection reported. Revision 4 (2026-11-30, COP-001.1): FD08 status corrected to PENDING CONFIRMATION; header statuses made explicit. Revision 1 (commit `310da9a`, SHA-256 `a6fea637…bdf46b0`) is preserved in git history.
+Revision 2 (D02, 2026-11-30): FD01–FD07 unchanged in substance, with D02 recommendations added. FD08–FD16 are new. Revision 3 (2026-11-30): FD03 decided (conditional); FD08 selection reported. Revision 4 (2026-11-30, COP-001.1): FD08 status corrected to PENDING CONFIRMATION; header statuses made explicit. Revision 5 (SUB-001, CC-02 candidate): FD12 recommendation updated for snapshot custody and the early-revision residual; E21/E22 restrictions added to `provenance/ERG_PROVENANCE.md` §7. Revision 1 (commit `310da9a`, SHA-256 `a6fea637…bdf46b0`) is preserved in git history.
 
 | ID | Decision required | Recommendation (D02) | Needed before | Status |
 |---|---|---|---|---|
@@ -18,7 +18,7 @@ Revision 2 (D02, 2026-11-30): FD01–FD07 unchanged in substance, with D02 recom
 | FD09 | Primary inference | Studentised t_W; require both uniform p_U ≤ 0.05 and circular-shift p_CS ≤ 0.05. No causal Bernoulli control, even as a diagnostic | GPT closure | OPEN |
 | FD10 | Execution parameters | λ = 10 s; staleness 60 s; spread cap 100 bps; exit depth penalty π = 10 bps. Revisit λ and the cap after PR-5 | Probe review | OPEN |
 | FD11 | Adequacy thresholds | m ≥ 60, n − m ≥ 60, ≥ 30 accepted-trade days, D ≥ 60, K ≥ 99, unfillable ≤ 0.20 (v0.2 §10.1) | GPT closure | OPEN |
-| FD12 | Data custody during collection | Founder runs a weekly snapshot pull to a folder outside the clone; day hashes committed weekly to `data/manifests/`; snapshots never edited | Freeze | OPEN |
+| FD12 | Data custody during collection | Feasibility: canonical-snapshot custody per `pilot/FEASIBILITY_REQUIREMENTS.md` §4a (run 1 canonical; second copy within 24 h; seal hash committed within 24 h). Prospective evaluation (to be decided at the pilot-spec stage): first sealed daily snapshot is canonical; weekly manifests; **cadence must also address the early-revision residual**, e.g. a snapshot of each bar close to +60 min | Pilot spec | OPEN |
 | FD13 | Timestamp method | OpenTimestamps on the manifest, plus a GitHub issue posting M and F as second witness | Freeze | OPEN |
 | FD14 | Bootstrap block length | L = 5 days; sensitivity {2, 10}; R = 10,000 | GPT closure | OPEN |
 | FD15 | Calendar cap | 180 days from T0 | Freeze | OPEN |

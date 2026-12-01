@@ -18,10 +18,32 @@ Fix the frozen parameters that depend on data (h̃, k gate, notional, N_B) witho
 |---|---|---|---|
 | P-1 | Grid quality over the pilot window | Bars | Missing share, zero-volume share, longest gap, days > 20% missing |
 | P-2 | v0.2 §4 opportunity timing | Bars, SMA sums | Opportunities per day (mean, quantiles, per-day counts); holding durations in slots (distribution); exit-reason counts; `GAP_EXPOSURE` count. **No prices at entry or exit are output.** |
-| P-3 | v0.2 §5 quote rules at each P-2 entry and exit time | Quotes | Valid-quote coverage; `NO_VALID_QUOTE` and `INSUFFICIENT_SIZE` shares at $500, $1,000 and $3,000; spread quantiles; **h̃ = median half-spread at λ**; exit-flag shares |
+| P-3 | v0.2 §5 quote rules at each P-2 entry and exit time; gating thresholds in P-3a below | Quotes | Valid-quote coverage; `NO_VALID_QUOTE` and `INSUFFICIENT_SIZE` shares at $500, $1,000 and $3,000; spread quantiles; **h̃ = median half-spread at λ**; exit-flag shares |
 | P-4 | Dispersion of net episode returns, **from random episodes, not strategy trades** | Bars | σ_ep, excess kurtosis, number of episodes. Episodes: E = 20,000 start slots drawn uniformly (pilot seed) among slots preceded by 51 consecutive present bars; each duration drawn from the P-2 duration distribution; return = close-to-close bar return minus c_rt, then demeaned. The mean is computed internally for demeaning and is **not output** |
 | P-5 | ERG labels at P-2 opportunity times | Bars | Acceptance rate a at k ∈ {0.5, 0.75, 1.0, 1.5, 2.0}; lag-1 autocorrelation ρ_A of the label sequence at k = 1.0; zero-volume share in ERG windows |
 | P-6 | Synthetic power and size of the full v0.2 §11.2 rule | Outputs of P-2 to P-5 only | Power and size table by (n, ρ, θ); recommended N_B; n_feasible; feasibility verdict |
+
+### P-3a: signal-time quote coverage requirements (SUB-001; level 3, execution-model validity)
+
+Feasibility (PR-2, PR-5) measures quotes at 2,000 pre-set closes. **It does not establish coverage at strategy signal times**, which may cluster in volatile periods. P-3a measures signal times directly, against thresholds fixed now, before any pilot run.
+
+**Population and timing:**
+- **Entries:** every P-2 opportunity in the pilot window, measured at τ_t + λ.
+- **Exits:** every P-2 exit time, measured at τ_exit + λ.
+- Quote request window per time: [τ − 60 s, τ + 120 s].
+- Prevailing-quote and validity rules: v0.2 §5.2 exactly. Causal boundary: v0.2 §5.0.
+
+| ID | Measure (λ = 10 s gating; 0 and 60 s reported) | Denominator | PASS iff |
+|---|---|---|---|
+| P-3a.1 | Entry valid-quote coverage | All P-2 entry opportunities | ≥ 0.95 |
+| P-3a.2 | Exit valid-quote coverage at τ_exit + λ (no delay) | All P-2 exits | ≥ 0.95 |
+| P-3a.3 | Entry unfillable share (no valid quote, or ask size < q) at the chosen notional | All P-2 entry opportunities | ≤ 0.20 (matches v0.2 §10.1) |
+| P-3a.4 | Median spread at valid entry quotes | Valid entry quotes | ≤ 25 bps |
+| P-3a.5 (diagnostic) | Signal-time coverage minus feasibility PR-5 coverage at λ = 10 s | — | Reported. A shortfall above 5 percentage points is flagged as signal clustering in poor-quote periods |
+
+**Outcomes:** PASS / FAIL / UNVERIFIED, with the semantics of `FEASIBILITY_REQUIREMENTS.md` §3. Any FAIL in P-3a.1 to P-3a.4 means the v0.2 §5 fill model is not supported at signal times. The founder decides (notional via FD04, λ via FD10, or termination) **before freeze**.
+
+**Label separation:** P-3a statistics are computed over **all** opportunities. They are **never** split by ERG label. Spread, size or fillability split by label would be a cost component of the C-versus-B contrast, which is outcome-adjacent and prohibited before the evaluation. (This tightens v0.2 §13, which allows such splits only in the frozen evaluation.)
 
 ### Prohibited computations
 
