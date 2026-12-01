@@ -28,6 +28,7 @@ CSL-001 compares simple exposure, SMA 20/50, the same strategy with one Sentinel
 - [OFFLINE-REPLAY-01 record](evidence/CSL001_OFFLINE_REPLAY_01.md)
 - [SUB-006 liquidity diagnostic and PREFLIGHT-03](evidence/CSL001_SUB006_LIQUIDITY_DIAGNOSTIC.md)
 - [FD18 decision candidate](reviews/CSL-001_FD18_DECISION_CANDIDATE.md), [SUB-008 fixed-quantity diagnostic](evidence/CSL001_SUB008_FIXED_QUANTITY_DIAGNOSTIC.md) and [FD18 accounting package](reviews/CSL-001_FD18_ACCOUNTING_DECISION_PACKAGE.md)
+- [FD18 founder decision package](reviews/CSL-001_FD18_FOUNDER_DECISION_PACKAGE.md)
 - [PR-7 manual fee-provenance procedure](pilot/PR7_FEE_PROVENANCE_PROCEDURE.md)
 - [OA-02 candidate (fee isolation)](pilot/FEASIBILITY_AMENDMENT_OA-02.md) and [SUB-005 assessment](reviews/CSL-001_SUB005_ASSESSMENT.md)
 - [Operational amendment OA-01](pilot/FEASIBILITY_AMENDMENT_OA-01.md)

@@ -10,7 +10,7 @@
 | Implementation | Codex `384e0ab590dc3f907f8e96e12e2180045b51eb21` (`codex/csl001-sub008-fixed-quantity`; branch head now `0d69a5c`) |
 | Tests | 28/28 synthetic tests on Windows (founder-reported) |
 | Diagnostic | Exit 0. History, bars and quotes reproduced from the sealed snapshot (seal `2428a2ac…346a`) |
-| Artifact SHA-256 | `d8d62f7a7188044af26a7ffec1f2c5b155f2f88ec0516d2b6a3f2d859a6048c4`: founder-reported. **Independent verification pending** upload to GPT |
+| Artifact SHA-256 | `d8d62f7a7188044af26a7ffec1f2c5b155f2f88ec0516d2b6a3f2d859a6048c4`: founder-reported and **independently verified by GPT** (SUB-009 closure); aggregate and daily counts reconcile |
 | Population | The same 2,000 scheduled points; λ = 10 s; the same validity rules |
 
 ## Results (both-side prevailing displayed coverage)
@@ -37,4 +37,15 @@
 | Field | Value |
 |---|---|
 | CLAIM_BASIS | COMPUTED (founder-run). DOCUMENTED for Claude's record |
-| EVIDENCE_LIFECYCLE | COMPUTED; artifact identity verification pending |
+| EVIDENCE_LIFECYCLE | COMPUTED; artifact identity independently verified (GPT) |
+
+## Daily detail for 0.0005 BTC (GPT-verified)
+
+| Measure | Value |
+|---|---|
+| Days below 95% | 15 / 90 |
+| Days below 80% | 5 / 90 |
+| Worst day | **63.64%, 2026-10-03** |
+| The one sample that qualifies at 0.0005 BTC but not at $50 | 2026-11-05 |
+
+The daily pattern for 0.0005 BTC matches the $50 pattern (L6). Coverage is concentrated, not uniform: on its worst day about a third of sample points lacked displayed size on both sides.
