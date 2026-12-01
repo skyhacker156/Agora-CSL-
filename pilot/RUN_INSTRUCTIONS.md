@@ -1,6 +1,6 @@
 # CSL-001 feasibility execution: specification-side instructions
 
-**Authority: NONE for trading.** No credentials, no orders. **No market-data request.** Attempt 4 ended INCOMPLETE / UNSEALED (SUB-015). Attempt 5 requires GPT's minimum correction and a separate release.
+**Authority: NONE for trading.** No credentials, no orders. **No market-data request.** Attempt 6 completed collection (SUB-016): canonical candidate, acceptance conditional. Run 2 requires the 24 h interval (earliest 2026-12-02T05:25:04Z), canonical acceptance and a separate GPT release.
 
 ## Canonical command source
 
@@ -27,6 +27,8 @@
 | Run 01 attempt 2 | `9a4128f` (v3) | FAILED: fee page HTTP 403 after market data completed | `evidence/CSL001_FEASIBILITY_RUN_1_ATTEMPT_2.md` |
 | Run 01 attempt 3 | `dc72c7e` (v4) | FAILED: socket timeout during quote collection (CX-17) | `evidence/CSL001_FEASIBILITY_RUN_1_ATTEMPT_3.md` |
 | **Run 01 attempt 4** | **`97b743f` (v5)** | **INCOMPLETE / UNSEALED** (abrupt termination after request 1152, HTTP 200, 2026-12-01T05:03:13Z; no report, failure or seal; empty stderr; root cause UNVERIFIED) | `evidence/CSL001_FEASIBILITY_RUN_1_ATTEMPT_4.md` (noncanonical; never promoted) |
+| Run 01 attempt 5 | `97b743f` + supervisor `c3ff4d3` | INCOMPLETE: window closure (founder-reported) | `evidence/CSL001_FEASIBILITY_RUN_1_ATTEMPT_5.md` (noncanonical) |
+| **Run 01 attempt 6** | **`97b743f` + supervisor `c3ff4d3`** | **COLLECTED: canonical candidate.** Seal `bbe6a85c958df8f52377f53c0370104d643671f50a97ab1cf04d8551837b74e5`; supervisor exit code null (observation discrepancy under review) | `evidence/CSL001_FEASIBILITY_RUN_1_ATTEMPT_6.md` |
 
 ## Gate state
 
@@ -38,8 +40,12 @@
 | 4 | OA-03 (transport resilience) | **Technically closed** (GPT; C1–C12 met) |
 | 5 | Windows offline preflight of `97b743f` | Result not relayed to Claude; covered by GPT's release |
 | 6 | Execution release for attempt 4 | Used; attempt 4 ended INCOMPLETE / UNSEALED (SUB-015) |
-| 7 | **GPT minimum correction for attempt 5** (SUB-015; Codex assessing an external supervisor) | **Pending** |
-| 8 | **Separate execution release for attempt 5** | **Required.** No request until issued |
+| 7 | GPT minimum correction for attempt 5 | Done: inline supervisor `c3ff4d3`; engine unchanged |
+| 8 | Execution releases for attempts 5 and 6 | Used. Attempt 5 ended by window closure; attempt 6 collected |
+| 9 | **Attempt 6 seal verification** (`--verify-snapshot`) and second anchor and copy | **Pending** (founder) |
+| 10 | **Supervisor null exit-code reconciliation** (Codex) | **Pending** |
+| 11 | **GPT canonical acceptance of attempt 6 as Run 1 of record** | **Pending** |
+| 12 | **Run 2 release** (≥ 2026-12-02T05:25:04Z; `--revision-of` attempt 6 with the anchored digest) | **Not released** |
 
 **FD18 is not a prerequisite** for venue-feasibility collection. It stays OPEN (`governance/FD18_DECISION_RECORD.md`). **PR-7** goes through `pilot/PR7_FEE_PROVENANCE_PROCEDURE.md` when `fees.status = "unavailable"`.
 
