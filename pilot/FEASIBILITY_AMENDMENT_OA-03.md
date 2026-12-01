@@ -47,6 +47,6 @@ The transport may retry **transient** failures a **bounded** number of times, wi
 | Item | State |
 |---|---|
 | OA-03 | Version 1 candidate |
-| Implementation | Pending (Codex, SUB-012 §II) |
+| Implementation | First Codex commit `73b3c94` is **narrower than OA-03** (GPT: technical release withheld). Claude's per-criterion reconciliation: `reviews/CSL-001_OA03_RECONCILIATION.md` (5 met, 4 partial, 3 not met). **Corrected commit pending** (SUB-012A); reconciliation to be re-run |
 | Review | GPT, after implementation |
 | Release | Separate execution release after a Windows preflight |
