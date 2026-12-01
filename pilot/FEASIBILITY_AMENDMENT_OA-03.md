@@ -33,6 +33,7 @@ The transport may retry **transient** failures a **bounded** number of times, wi
 | OA3-C9 | **Replay compatibility.** The offline replay and diagnostic tools either consume retried-attempt logs correctly, or explicitly refuse them. They are never silently wrong |
 | OA3-C10 | **Identity.** `report_version` bumped (proposed: 5, since `transport` gains retry fields); commit and LF `implementation_sha256` pinned; a Windows preflight is required before release |
 | OA3-C11 | **Resource statement.** Expected worst-case additional wall time from backoff is stated. **The request allowance is still not a completion guarantee** |
+| OA3-C12 | **Abort-path pre-mortem.** Codex publishes a table of **every** in-run abort point in the collection path, each classified as: (i) **transient**, retried under C1 and C2; (ii) **intended integrity check**, failing closed unchanged (e.g. malformed envelope or row, duplicate JSON member, timestamp out of bounds or after retrieval, invalid or repeated pagination token, invalid bar volume or trade count); or (iii) **bounded resource limit**, failing closed unchanged (16 or 4 page budget, 8,500 global requests, 1 MiB per response). No integrity check may be reclassified as transient. Claude's source review of `dc72c7e` found about 20 in-run raise sites; the table must account for all of them |
 
 ## 4. Attempt rules (added to OA-01 §4)
 
