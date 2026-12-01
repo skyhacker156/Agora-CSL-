@@ -1,9 +1,9 @@
-# CSL-001 feasibility operational amendment OA-02 (version 2, FINAL CANDIDATE for GPT closure)
+# CSL-001 feasibility operational amendment OA-02 (version 2): TECHNICALLY CLOSED
 
 **Operation:** SUBUTAI SUB-005. **Activation: NONE.** **Formal feasibility status: UNVERIFIED.**
 **Amends:** requirements revision 5 (file SHA-256 `3aee5a0a…b6b2`, unchanged) as operationally amended by OA-01 v2. **Scope: fee-document acquisition only.**
 **Cause:** Run 01 attempt 2 completed bar and quote acquisition, then failed on HTTP 403 from the Alpaca fee documentation page (`evidence/CSL001_FEASIBILITY_RUN_1_ATTEMPT_2.md`).
-**Status:** final candidate for GPT closure (SUB-006 closure preparation). Not in force until GPT closure. The proposed text in §2 is unchanged from version 1. Version 2 adds the pinned implementation (§0), the field mapping (§0a), criterion dispositions (§3a) and methodological boundaries (§6).
+**Status:** **technical closure granted by GPT (SUB-007).** Windows preflight PREFLIGHT-03 passed (27/27 tests, `report_version` 4, fail-stop source-hash check completed; `evidence/CSL001_SUB006_LIQUIDITY_DIAGNOSTIC.md`). In force for the next attempt once a separate execution release is issued. PR-7 manual route: `pilot/PR7_FEE_PROVENANCE_PROCEDURE.md`. The proposed text in §2 is unchanged from version 1. Version 2 adds the pinned implementation (§0), the field mapping (§0a), criterion dispositions (§3a) and methodological boundaries (§6).
 
 ## 0. Pinned implementation (Track A)
 
@@ -88,7 +88,7 @@ The page itself is not committed. A fee value other than 25 bps updates v0.2 §5
 | OA2-C3 Fee recording and retention | **Met.** Status, URL and HTTP status always; time and SHA-256 when retrieved; response bytes written and sealed before any error is raised | Source; test checks sealed snapshot via `verify_snapshot` |
 | OA2-C4 No circumvention | **Met.** `Request(url, method="GET")` with no custom headers; no User-Agent spoofing, alternate host or proxy | Source (Claude) |
 | OA2-C5 Synthetic tests | **Met.** `test_fee_isolation_retains_evidence_and_market_failure_still_fails` covers (fee 403 → collected, unavailable), (fee 200 → collected, retrieved), (quote 503 → failed), each with seal verification. 27/27 pass | Claude Linux run |
-| OA2-C6 Version and identity | **Met.** `report_version` 4; `status` meaning documented in §0a; commit and LF hashes pinned in §0. **Windows preflight pending** | §0, §0a |
+| OA2-C6 Version and identity | **Met.** `report_version` 4; `status` meaning documented in §0a; commit and LF hashes pinned in §0; **Windows preflight passed (PREFLIGHT-03)** | §0, §0a, PREFLIGHT-03 |
 
 ## 4. What OA-02 does not do
 
