@@ -45,4 +45,5 @@ These continue the CX series in `reviews/CSL-001_D02_CODEX_COMPATIBILITY.md`.
 | CX-12 | Low | First-quote delays beyond +120 s are dropped from the quantiles without a censored count | Report `first_quote_delay_censored` (diagnostic D-4) |
 | CX-13 | Low | `both_sides_share_of_samples` uses all samples as the denominator, matching revision 3 | None |
 | CX-15 | Low | The schema moved twice in about 30 minutes while this revision was being drafted | The probe commit and `report_version` must be pinned together in the acceptance record (COP-001.1 §VII) |
+| CX-17 | Medium, **MATERIALIZED (SUB-012)** | No bounded retry for transient network faults or 5xx; one timeout aborted attempt 3. Resolution: OA-03 |
 | CX-14 | Low | No synthetic test for a run that completes with a FAIL-level metric being refused a "replacement" rerun | Process rule (§3); the founder enforces it, not the script |

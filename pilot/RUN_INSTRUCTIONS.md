@@ -24,9 +24,10 @@
 |---|---|---|---|
 | Run 01 attempt 1 | `2e7fc64` (`report_version` 3) | FAILED: quote page budget (CX-11) | `evidence/CSL001_FEASIBILITY_RUN_1.md` |
 | Run 01 attempt 2 | `9a4128f` (`report_version` 3) | FAILED: fee page HTTP 403 after market data completed | `evidence/CSL001_FEASIBILITY_RUN_1_ATTEMPT_2.md` |
-| **Run 01 attempt 3 (CSL001-FEAS-R01-A03)** | **`dc72c7e` (`report_version` 4)** | **Released for execution, conditional on founder authorization (SUB-011)** | Seal-anchor record to be prepared on receipt of evidence |
+| Run 01 attempt 3 (CSL001-FEAS-R01-A03) | `dc72c7e` (`report_version` 4) | FAILED: `<urlopen error timed out>` during quote collection (CX-17) | `evidence/CSL001_FEASIBILITY_RUN_1_ATTEMPT_3.md` |
+| Next attempt | OA-03 implementation (pending) | Not released | Requires OA-03, a Windows preflight and a separate execution release |
 
-## Gate state for attempt 3
+## Gate state
 
 | # | Condition | State |
 |---|---|---|
@@ -34,8 +35,9 @@
 | 2 | FD17 (PR-6 = 0) | DECIDED and AUTHORIZED |
 | 3 | OA-02 (fee isolation) | Technically closed by GPT |
 | 4 | Windows preflight of `dc72c7e` | PASSED (PREFLIGHT-03) |
-| 5 | **GPT technical release readiness** | **Granted (SUB-011)**, conditional on founder execution authorization |
-| 6 | **Founder execution authorization** | **Required before the first request** |
+| 5 | GPT technical release readiness for attempt 3 | Granted (SUB-011). **Consumed: attempt 3 FAILED** |
+| 6 | **OA-03 (transport resilience)** | **Candidate** (`pilot/FEASIBILITY_AMENDMENT_OA-03.md`). Implementation pending |
+| 7 | **Separate execution release for the next attempt** | **Required.** No request until it is issued |
 
 **FD18 (execution size and accounting) is not a prerequisite for venue-feasibility collection.** FD18 governs the execution model of the later pilot and evaluation. It stays OPEN until explicit founder authorization (`governance/FD18_DECISION_RECORD.md`).
 **PR-7** is satisfied separately through `pilot/PR7_FEE_PROVENANCE_PROCEDURE.md` when `fees.status = "unavailable"`.
