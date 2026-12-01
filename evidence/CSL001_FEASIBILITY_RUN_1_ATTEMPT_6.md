@@ -21,7 +21,7 @@ This file is **external anchor location (1)** for the seal digest (rev 5 §4a). 
 | **Reported `seal_sha256`** | **`bbe6a85c958df8f52377f53c0370104d643671f50a97ab1cf04d8551837b74e5`** |
 | Seal verification (`--verify-snapshot --expected-seal-sha256`) | **Matched, original and backup** (§1a) |
 | Second anchor location (the digest, held independently) | **Not confirmed** (§6) |
-| Second copy of the sealed directory | **Done:** `$HOME\CSL001-Evidence-Backup\run-01-attempt-06`, verified (§1a). Note: same machine and user profile as the original; see §7 |
+| Second copy of the sealed directory | **Done:** `$HOME\CSL001-Evidence-Backup\run-01-attempt-06`, verified (§1a). Note: same machine and user profile as the original; see §6 |
 | `window.sample_closes_sha256` | **Matched** the frozen `1afb74e15bc99fd26977a8a0955cd57c0243e75a671d11c8507454e9e4776ed8` (collector receipt, SUB-016A) |
 | `implementation_sha256` in report | **Both matched** the hashes above (collector receipt, SUB-016A) |
 
