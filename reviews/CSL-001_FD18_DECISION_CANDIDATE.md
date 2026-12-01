@@ -57,6 +57,8 @@ Status labels: **DOCUMENTED** (source review), **DERIVED** (reasoning or arithme
   - P-3a validation uses data **outside** the calibration corpus;
   - no re-sizing after any pilot or evaluation output.
 
+> **SUB-009 update:** A′ coverage is 96.10% vs 96.05% for A (in-sample; `evidence/CSL001_SUB008_FIXED_QUANTITY_DIAGNOSTIC.md`). **0.0005 BTC is now the leading candidate.** Accounting items 2–4 are developed in `reviews/CSL-001_FD18_ACCOUNTING_DECISION_PACKAGE.md`.
+
 ## 4. Open inputs
 
 | Input | Owner |
