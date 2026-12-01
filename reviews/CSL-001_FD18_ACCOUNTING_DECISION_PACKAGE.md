@@ -91,11 +91,11 @@ Every figure below is either exact arithmetic (Decimal, f = 0.0025, step = 0.000
 
 | Item | Owner | Status |
 |---|---|---|
-| Synthetic fixture: in-kind fees × step × repeated round trips; inventory conservation; residual exposure | Codex (SUB-009 §V) | **Done: `b558190` / `1ecbef9`.** Claude ran it read-only: 3/3 tests; cycles 1–3 match the exact I-a table (independent code, COMPUTED agreement). Its venue-rule assumptions are labelled in its output (entry fee in BTC; posting after exit; pooled residual; minimum sell 0.0001) |
+| Synthetic fixture: in-kind fees × step × repeated round trips; inventory conservation; residual exposure | Codex (SUB-009 §V) | **Done: `b558190` / `1ecbef9`. Reproduced on Windows (31/31; script `c082e630…`, verified by Claude; `evidence/CSL001_SUB009_ACCOUNTING_FIXTURE_REPRODUCTION.md`).** Claude ran it read-only: 3/3 tests; cycles 1–3 match the exact I-a table (independent code, COMPUTED agreement). Its venue-rule assumptions are labelled in its output (entry fee in BTC; posting after exit; pooled residual; minimum sell 0.0001) |
 | Fee currency and posting time | Founder PR-7 capture | Pending |
 | Current minimum and step | Codex metadata interface | Pending |
 | Challenge of P for component efficacy | Gemini | **Outstanding: Gemini temporarily unavailable (access limits). No concurrence attributed** |
-| Review | GPT | **Conditional support for Model P** (narrow component-efficacy objective). G01 to G04 resolved in version 2 |
+| Review | GPT | **Closure of version 2 (`d9e2626`, SUB-010):** G01 CLOSED; G02 CONDITIONALLY CLOSED; G03 CLOSED; G04 CLOSED within accounting scope. Conditional support for Model P |
 
 ## 7. GPT findings resolved (version 2)
 

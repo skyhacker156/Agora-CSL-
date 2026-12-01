@@ -1,5 +1,7 @@
 # FD18 founder decision package (bounded)
 
+> **SUB-010:** the signable final record is `governance/FD18_DECISION_RECORD.md`. This package is its supporting rationale.
+
 **Operation:** SUBUTAI SUB-009 closure. **Activation: NONE.** **FD18 remains OPEN until the founder decides. Nothing here is adopted.**
 
 **Reviewer status:**
