@@ -20,6 +20,8 @@ CSL-001 compares simple exposure, SMA 20/50, the same strategy with one Sentinel
 - [ERG provenance](provenance/ERG_PROVENANCE.md)
 - [Feasibility requirements](pilot/FEASIBILITY_REQUIREMENTS.md), [Codex probe compatibility](reviews/CSL-001_D02_CODEX_COMPATIBILITY.md) and [pilot specification](pilot/PILOT_SPEC.md)
 - [Founder decisions](governance/DECISIONS.md)
+- [Convergence register](governance/CONVERGENCE_REGISTER.md)
+- [PREFLIGHT-01 record](evidence/CSL001_PREFLIGHT_01.md)
 - [Evidence rules](evidence/README.md)
 - [Threat register](reviews/THREATS.md)
 - A-TEAM dispatches: [D01](dispatches/CSL-001_D01.md), [D02](dispatches/CSL-001_D02.md), [D02 return](dispatches/CSL-001_D02_RETURN.md), [D03 Codex retarget](dispatches/CSL-001_D03_CODEX_RETARGET.md)

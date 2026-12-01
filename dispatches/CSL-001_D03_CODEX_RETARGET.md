@@ -9,7 +9,7 @@
 
 **FD03 = Option A: Alpaca v1beta3 for both bars and quotes, conditional on the feasibility probe.** If Alpaca fails any predefined threshold, FD03 is reopened and Option B evaluated. **No venue may be silently substituted.** Coinbase is preserved as a potential future comparative data source.
 
-**Status (COP-001.1):** implemented by Codex at `fa9d46d`, updated at `87bd46c`. Reviewed in `reviews/CSL-001_FPR_RECONCILIATION.md` (CX-09 to CX-14). The thresholds are superseded by `pilot/FEASIBILITY_REQUIREMENTS.md` revision 3.
+**Status (PREFLIGHT-01):** implemented by Codex at `fa9d46d`, then `87bd46c`, `38e9707` and **`2e7fc64` (pinned, `report_version` 3)**. Windows offline preflight PASSED. See `governance/CONVERGENCE_REGISTER.md`. Earlier status (COP-001.1): implemented by Codex at `fa9d46d`, updated at `87bd46c`. Reviewed in `reviews/CSL-001_FPR_RECONCILIATION.md` (CX-09 to CX-14). The thresholds are superseded by `pilot/FEASIBILITY_REQUIREMENTS.md` revision 3.
 
 ## II. Task for Codex
 
