@@ -1,6 +1,6 @@
 # CSL-001 | Feasibility threshold reconciliation (FPR-01 to FPR-07)
 
-Responds to COP-001.1 §V (GPT threshold dispositions). Revised document: `pilot/FEASIBILITY_REQUIREMENTS.md` revision 3. Implementation referenced: Codex `fa9d46d` (read-only; Claude ran its tests 12/12 OBSERVED, Python 3.13.18). **Activation: NONE.** No Alpaca data has been collected.
+Responds to COP-001.1 §V (GPT threshold dispositions). Revised document: `pilot/FEASIBILITY_REQUIREMENTS.md` revision 3. Implementation referenced: Codex `87bd46c` (`report_version` 2). It was read-only throughout. Claude ran the tests at `fa9d46d` (12/12) and at `87bd46c` (OK), both OBSERVED on Python 3.13.18. Codex pushed `87bd46c` during drafting, and the field mapping was updated to it before publication. **Activation: NONE.** No Alpaca data has been collected.
 
 ## GPT dispositions and where each now stands
 
@@ -29,15 +29,16 @@ Responds to COP-001.1 §V (GPT threshold dispositions). Revised document: `pilot
 | FPR-06 | Justify cross-feed consistency semantics or retain as diagnostic | A gating ≥ 99% midpoint-in-range test without a documented construction of quote-derived OHLC | **Retained as diagnostic D-2.** Alpaca does not document how quote-derived OHLC is built, so a threshold would test an undocumented semantic. PR-8 now gates only quote ordering and bar timestamp defects | §4 PR-8, §5 D-2 | A real inconsistency between the feeds would not block Option A; it would be visible in D-2 and could be raised by any reviewer | CLOSED-PROPOSED |
 | FPR-07 | Distinguish PASS, FAIL and UNVERIFIED | Only pass/fail; failed or partial runs undefined | Definitions of all three outcomes. Run-handling rules: operational failures may be rerun with frozen inputs; **a completed run showing FAIL may not be rerun to replace it**; no threshold change after collection starts. FD03 rule extended: UNVERIFIED gives no decision | §3, §6 | Whether a failure is "operational" is a judgement; each rerun is recorded for review | CLOSED-PROPOSED |
 
-## Interface notes on Codex `fa9d46d` (review findings; no change made)
+## Interface notes on Codex `fa9d46d` → `87bd46c` (review findings; no change made)
 
 These continue the CX series in `reviews/CSL-001_D02_CODEX_COMPATIBILITY.md`.
 
 | ID | Severity | Finding | Requirement |
 |---|---|---|---|
 | CX-09 | Info | Alpaca probe present; Coinbase probe preserved at its original path; plan window equals revision 3 §2 | In code: IR-01 to IR-07, IR-09 and IR-10 satisfied (OBSERVED by reading `fa9d46d` and running its tests). IR-08 (Windows run) remains UNVERIFIED |
-| CX-10 | Info | Every revision 3 gating field exists in the `fa9d46d` report schema | Specification-interface compatibility: **confirmed for gating fields** |
+| CX-10 | Info | Every revision 3 gating field exists in the `87bd46c` (`report_version` 2) schema. `87bd46c` renamed `continuity_24h` to `largest_gap_between_observations_seconds` plus `continuity_measurement`, and `cross_feed_consistency` to `cross_feed_diagnostic`; it added `raw_defective_rows`, `valid_count`, `both_sides_share_of_valid` and `equal_timestamp_pairs` | Specification-interface compatibility: **confirmed for gating fields at `87bd46c`**. Revision 3 requires `report_version` = 2 |
 | CX-11 | Medium | Quote fetch has a 4-page × 1,000-row budget per ±120 s window. If BTC quote density is higher, the whole run aborts (UNVERIFIED) | Codex to decide: raise the budget, or narrow the window to [close − 60 s, close + 70 s], which still covers λ ≤ 60 s with 60 s staleness. A synthetic test at the boundary is recommended |
 | CX-12 | Low | First-quote delays beyond +120 s are dropped from the quantiles without a censored count | Report `first_quote_delay_censored` (diagnostic D-4) |
 | CX-13 | Low | `both_sides_share_of_samples` uses all samples as the denominator, matching revision 3 | None |
+| CX-15 | Low | The schema moved twice in about 30 minutes while this revision was being drafted | The probe commit and `report_version` must be pinned together in the acceptance record (COP-001.1 §VII) |
 | CX-14 | Low | No synthetic test for a run that completes with a FAIL-level metric being refused a "replacement" rerun | Process rule (§3); the founder enforces it, not the script |

@@ -73,7 +73,7 @@ Claude wrote the v0.2 specification and the noncanonical probe. It must not be t
 | `main` | `310da9a` | `310da9a` | Unchanged |
 | Claude D02 | `428025b` | `428025b` | Unchanged; this commit advances it |
 | Codex Coinbase | `64a846f` | Ancestor of `fa9d46d` | Preserved at its original path |
-| **Codex Alpaca** | (not listed) | **`fa9d46d`** | **Newer than COP-001.1.** Acknowledged, read and tested read-only (12/12, OBSERVED) before being relied on |
+| **Codex Alpaca** | (not listed) | **`fa9d46d`**, then **`87bd46c`** (pushed during drafting) | **Newer than COP-001.1.** Both acknowledged, read and tested read-only (OBSERVED). Revision 3 is mapped to `87bd46c` (`report_version` 2) |
 
 **Assignments (COP-001.1 §VI, Claude):**
 
@@ -95,4 +95,4 @@ Claude wrote the v0.2 specification and the noncanonical probe. It must not be t
 | ERG definition | PROPOSED |
 | v0.2 protocol | PROPOSED |
 | Feasibility requirements revision 3 | PROPOSED (awaiting GPT acceptance) |
-| Codex `fa9d46d` probe | SOURCE-REVIEWED (Claude, read-only; synthetic tests only) |
+| Codex `87bd46c` probe | SOURCE-REVIEWED (Claude, read-only; synthetic tests only) |

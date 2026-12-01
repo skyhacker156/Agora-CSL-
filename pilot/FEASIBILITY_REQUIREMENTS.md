@@ -2,8 +2,8 @@
 
 **Status:** CANDIDATE for GPT threshold acceptance (COP-001.1 §V). Not yet pinned. **No Alpaca feasibility data may be collected until this revision is accepted and pinned.**
 **Venue:** Alpaca US crypto v1beta3 (FD03 = Option A, conditional on this document). **Activation: NONE.**
-**Implementation reviewed against:** Codex `fa9d46d8784d7fd43d09c5530ad270bc1c751329` (`scripts/csl001_alpaca_probe.py`). Every threshold below names the report field it is evaluated on.
-**Requirement inventory:** PR-1, PR-2, PR-3, PR-4, PR-4a, PR-4b, PR-5, PR-6, PR-7, PR-8, plus diagnostics D-1 to D-4.
+**Implementation reviewed against:** Codex `87bd46caed592be0e47c3389154090735a06bb64` (`scripts/csl001_alpaca_probe.py`, `report_version` 2). Every threshold below names the report field it is evaluated on. A report whose `report_version` is not 2 is UNVERIFIED until this mapping is re-checked. (The first draft of this revision mapped to `fa9d46d`; Codex pushed `87bd46c` during drafting, and the mapping was updated before publication.)
+**Requirement inventory:** gating PR-1, PR-2, PR-3, PR-4, PR-4b, PR-5, PR-6, PR-7, PR-8; diagnostics D-1 (= former PR-4a) to D-5.
 **Changes from revision 2:** resolve FPR-01 to FPR-07. See `reviews/CSL-001_FPR_RECONCILIATION.md`.
 
 ## 1. Constraints on the canonical probe
@@ -18,7 +18,7 @@
 
 | Input | Value |
 |---|---|
-| Probe commit | The Codex commit accepted at the convergence gate (currently `fa9d46d`; pinned in the acceptance record) |
+| Probe commit | The Codex commit accepted at the convergence gate (currently `87bd46c`, `report_version` 2; pinned in the acceptance record) |
 | Window W | **[2026-09-01T00:00:00Z, 2026-11-30T00:00:00Z)**: 90 days, 25,920 five-minute slots. CLI: `--end 2026-11-30T00:00:00Z --days 90` |
 | Quote samples | **N = 2,000** bar closes, deterministic: close_i = start + (⌊i · 25,920 / 2,000⌋ + 1) · 300 s, for i = 0 … 1,999 (as in `plan()`). No randomness. |
 | Quote request per sample | [close − 120 s, close + 120 s], `sort=asc`, ≤ 4 pages × 1,000 rows |
@@ -52,10 +52,10 @@ Each gating requirement gets exactly one outcome:
 
 | ID | Measures | Report field(s) in `fa9d46d` | PASS iff |
 |---|---|---|---|
-| PR-1 | Historical coverage (bounded, FPR-02) | `history.bars.age_days_at_end`, `history.quotes.age_days_at_end`, `bars.longest_missing_slots`, `quotes.continuity_24h` | Both `age_days_at_end` ≥ 120 **and** `longest_missing_slots` ≤ 288 **and** `continuity_24h = "demonstrated"` |
+| PR-1 | Historical coverage (bounded, FPR-02) | `history.bars.age_days_at_end`, `history.quotes.age_days_at_end`, `bars.longest_missing_slots`, `quotes.largest_gap_between_observations_seconds` | Both `age_days_at_end` ≥ 120 **and** `longest_missing_slots` ≤ 288 **and** `largest_gap_between_observations_seconds` ≤ 86,400 (sampled observations only, per `continuity_measurement`) |
 | PR-2 | Bid/ask availability, **sampled** (FPR-02) | `quotes.returned_share` (denominator: all 2,000 samples) | ≥ 0.99 |
 | PR-3 | Pagination and rate limits | `status`, `transport.requests`, `transport.wall_seconds`, `requests.jsonl` | `status = "collected"` and the request log is retained. (Accepted by GPT; unchanged.) |
-| PR-4 | Missing bars and defect accounting (FPR-03) | `bars.missing_share`, `bars.days_over_20pct_missing`, `bars.missing_runs_over_12`, `bars.defects` | `missing_share` ≤ 0.05 **and** `days_over_20pct_missing` ≤ 3 **and** `missing_runs_over_12` ≤ 3 **and** Σ `defects` ≤ 26 records |
+| PR-4 | Missing bars and defect accounting (FPR-03) | `bars.missing_share`, `bars.days_over_20pct_missing`, `bars.missing_runs_over_12`, `bars.raw_defective_rows` | `missing_share` ≤ 0.05 **and** `days_over_20pct_missing` ≤ 3 **and** `missing_runs_over_12` ≤ 3 **and** `bars.raw_defective_rows` ≤ 26 (distinct defective rows) |
 | PR-4b | Quote-derived bar prevalence (accepted; unchanged) | `bars.quote_derived_share`, `bars.majority_derived_share`, `bars.complete_12_bar_windows` | Both shares ≤ 0.50 and `complete_12_bar_windows` > 0 |
 | PR-5 | Quote validity and spread at λ = 10 s (FPR-04) | `quotes.latencies_seconds["10"].coverage`, `quotes.latencies_seconds["10"].spread_bps.p50` | `coverage` ≥ 0.95 **and** `p50` ≤ 25 bps |
 | PR-6 | Revision and snapshot integrity (FPR-05) | Run 2 `revision.changed_days`; both runs' `seal.json` verify | Both seals verify **and** the number of changed days ≤ 3 |
@@ -66,7 +66,7 @@ Each gating requirement gets exactly one outcome:
 
 - **Slot states:** each of the 25,920 slots is either VALID (exactly one record, on grid, in order, OHLC-consistent) or NON-VALID.
 - **Missing share:** `bars.missing_share` = NON-VALID / 25,920. Defective records are excluded from VALID, so they count as missing.
-- **Defects are counted twice, by design:** raw defect **records** are counted separately in `bars.defects`, by category. A defective record both makes its slot NON-VALID (PR-4 share) and is counted as a record (PR-4 and PR-8 caps).
+- **Defect records:** `bars.raw_defective_rows` counts distinct defective rows and is used for the PR-4 cap. `bars.defects` counts by category, so a row may appear in several categories; it is used for the PR-8 timestamp subset. A defective row both makes its slot NON-VALID (PR-4 share) and counts toward the caps.
 - **Fatal rows:** bars with invalid volume or trade count abort the run (integrity error), so the run is UNVERIFIED.
 
 ### Quote denominators and timing (FPR-04)
@@ -81,9 +81,10 @@ Each gating requirement gets exactly one outcome:
 | ID | Diagnostic | Field | Use |
 |---|---|---|---|
 | D-1 (= PR-4a) | Zero-volume share | `bars.zero_volume_share`, `bars.daily[*].zero_share` | Context for PR-4b |
-| D-2 | Cross-feed consistency: prevailing midpoint at the open of a quote-derived bar lies in [low, high] | `quotes.cross_feed_consistency`, `quotes.cross_feed_checked` | Retained as a diagnostic (FPR-06). Alpaca does not document exactly how quote-derived OHLC is constructed, so a threshold would test an undocumented semantic |
+| D-2 | Cross-feed consistency: prevailing midpoint at the open of a quote-derived bar lies in [low, high] | `quotes.cross_feed_diagnostic.share`, `.checked`, `.inside_range` | Retained as a diagnostic (FPR-06). Alpaca does not document exactly how quote-derived OHLC is constructed, so a threshold would test an undocumented semantic |
 | D-3 | Size coverage at $500 / $1,000 / $3,000 | `quotes.latencies_seconds["10"].both_sides_share_of_samples` | **FD04 trigger:** < 0.80 at $3,000 starts the notional fallback; it never fails FD03 |
-| D-4 | First-quote delay quantiles; censored count | `quotes.first_quote_delay_seconds` | FD10 (λ) |
+| D-4 | First-quote delay quantiles; censored count | `quotes.first_quote_delay_seconds` (censored count not yet emitted; CX-12) | FD10 (λ) |
+| D-5 | Equal-timestamp quote pairs (tie frequency) | `quotes.equal_timestamp_pairs` | Context for the tie rule (FPR-04) |
 | — | Continuous quote coverage | Not directly measured | **CLAIM_BASIS = DERIVED.** Alpaca documents quote-derived bars for no-trade intervals, so a VALID bar implies quote activity in its slot. Continuous coverage is therefore inferred from PR-4, not observed. Sampled coverage (PR-2) is OBSERVED |
 
 ## 6. FD03 decision rule

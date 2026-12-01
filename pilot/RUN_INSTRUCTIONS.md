@@ -6,7 +6,7 @@
 
 1. **FD03 decided: done** (2026-11-30, Option A, Alpaca, conditional on the probe).
 2. **Revision 3 thresholds accepted by GPT and pinned** (`pilot/FEASIBILITY_REQUIREMENTS.md`) before any collection. COP-001.1 §VII convergence gate met. The exact commands are those in Codex's `evidence/CSL001_ALPACA_FEASIBILITY.md` at the pinned commit, with `--end 2026-11-30T00:00:00Z --days 90 --quote-samples 2000`.
-3. **Codex probe retargeted to Alpaca** per `dispatches/CSL-001_D03_CODEX_RETARGET.md` (IR-01 to IR-10): implemented at `fa9d46d`; reviewed by Claude (CX-09 to CX-14); synthetic tests reviewed by GPT; commit pinned.
+3. **Codex probe retargeted to Alpaca** per `dispatches/CSL-001_D03_CODEX_RETARGET.md` (IR-01 to IR-10): implemented at `fa9d46d`, updated at `87bd46c`; reviewed by Claude (CX-09 to CX-14); synthetic tests reviewed by GPT; commit pinned.
 
 Until both are done, do not run a feasibility probe for the record. The Claude probe under `pilot/noncanonical/` is not the feasibility record and is not run as one.
 
