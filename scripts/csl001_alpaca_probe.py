@@ -21,7 +21,7 @@ if __package__:
 else:
     from csl001_data_probe import NoRedirect, utc_text
 
-REPORT_VERSION = 4
+REPORT_VERSION = 5
 SYMBOL = "BTC/USD"
 DATA = "https://data.alpaca.markets/v1beta3/crypto/us"
 FEES = "https://docs.alpaca.markets/docs/crypto-fees"
@@ -31,9 +31,11 @@ DAY = 86400
 LIMIT = 1000
 MAX_BYTES = 1024 * 1024
 MAX_REQUESTS = 8500
-MAX_REQUEST_ATTEMPTS = 2
+RETRY_BACKOFF_SECONDS = (2, 4, 8)
+MAX_REQUEST_ATTEMPTS = 1 + len(RETRY_BACKOFF_SECONDS)
 SOCKET_TIMEOUT_SECONDS = 10
-TIMEOUT_BACKOFF_SECONDS = 2
+MAX_RETRY_AFTER_SECONDS = 30
+RETRYABLE_HTTP_STATUSES = {500, 502, 503, 504}
 MAX_BAR_PAGES = 4
 MAX_QUOTE_PAGES = 16
 LATENCIES = (0, 10, 60)
@@ -82,10 +84,15 @@ class RetrievalError(ValueError):
         self.status = status
 
 
-def is_timeout(error):
-    return isinstance(error, TimeoutError) or (
-        isinstance(error, URLError) and isinstance(error.reason, TimeoutError)
-    )
+def socket_error_class(error):
+    cause = error.reason if isinstance(error, URLError) else error
+    if isinstance(cause, TimeoutError):
+        return "timeout"
+    if isinstance(cause, ConnectionResetError):
+        return "connection_reset"
+    if isinstance(cause, ConnectionRefusedError):
+        return "connection_refused"
+    return None
 
 
 class Transport:
@@ -93,12 +100,13 @@ class Transport:
         self.output = output
         self.open = build_opener(NoRedirect()).open
         self.requests = 0
+        self.logical_requests = 0
         self.last_request = None
 
     def get(self, url):
-        # All callers use the two fixed data URLs or the fixed fee source.
         if url != FEES and not url.startswith((f"{DATA}/bars?", f"{DATA}/quotes?")):
             raise ValueError("endpoint outside Alpaca probe allowlist")
+        self.logical_requests += 1
         for attempt in range(1, MAX_REQUEST_ATTEMPTS + 1):
             if self.requests >= MAX_REQUESTS:
                 raise RetrievalError("global HTTP request budget exhausted")
@@ -107,55 +115,75 @@ class Transport:
             self.last_request = time.monotonic()
             self.requests += 1
             entry = {"url": url, "request": self.requests, "attempt": attempt,
-                     "requested_utc": utc_text(int(time.time()))}
+                     "logical_request": self.logical_requests, "requested_utc": utc_text(int(time.time()))}
             try:
-                response = self.open(Request(url, method="GET"), timeout=SOCKET_TIMEOUT_SECONDS)
-            except HTTPError as exc:
-                response = exc
+                body = self.retrieve(url, entry)
+            except RetrievalError as exc:
+                delay = self.retry_delay(entry, attempt) if attempt < MAX_REQUEST_ATTEMPTS else None
+                budget_exhausted = delay is not None and self.requests >= MAX_REQUESTS
+                entry.update(error=str(exc), retry_backoff_seconds=None if budget_exhausted else delay)
+                self.log_attempt(entry)
+                if budget_exhausted:
+                    raise RetrievalError(f"global HTTP request budget exhausted after: {exc}",
+                                         exc.status) from exc
+                if delay is None:
+                    raise
+                time.sleep(delay)
             except OSError as exc:
-                timed_out = is_timeout(exc)
-                retry = timed_out and attempt < MAX_REQUEST_ATTEMPTS and self.requests < MAX_REQUESTS
-                self.log({**entry, "stage": "open", "timeout": timed_out,
-                          "retry_backoff_seconds": TIMEOUT_BACKOFF_SECONDS if retry else None,
-                          "error": str(exc)})
-                if retry:
-                    time.sleep(TIMEOUT_BACKOFF_SECONDS)
-                    continue
-                raise RetrievalError(str(exc)) from exc
-            status = response.code
-            headers = {}
-            try:
-                with response:
-                    headers = {key.lower(): value for key, value in response.headers.items()
-                               if key.lower().startswith("x-ratelimit") or key.lower() == "retry-after"}
-                    body = response.read(MAX_BYTES + 1)
-            except (OSError, HTTPException) as exc:
-                timed_out = is_timeout(exc)
-                retry = (status == 200 and timed_out and attempt < MAX_REQUEST_ATTEMPTS
-                         and self.requests < MAX_REQUESTS)
-                self.log({**entry, "status": status, "headers": headers, "stage": "read",
-                          "timeout": timed_out,
-                          "retry_backoff_seconds": TIMEOUT_BACKOFF_SECONDS if retry else None,
-                          "error": str(exc)})
-                if retry:
-                    time.sleep(TIMEOUT_BACKOFF_SECONDS)
-                    continue
-                raise RetrievalError(f"response read failed: {exc}", status) from exc
-            entry.update(status=status, headers=headers, bytes=len(body))
-            if len(body) > MAX_BYTES:
-                self.log({**entry, "error": "oversize response"})
-                raise RetrievalError("oversize response", status)
-            filename = f"response-{self.requests:05}.bin"
-            (self.output / filename).write_bytes(body)
-            self.log({**entry, "sha256": digest(body), "file": filename})
-            if status == 200:
+                self.log_attempt({**entry, "stage": "storage", "error_class": "storage_error",
+                                  "error": str(exc), "retry_backoff_seconds": None})
+                raise
+            else:
+                self.log_attempt({**entry, "error_class": None, "retry_backoff_seconds": None})
                 return body, time.time_ns()
-            if status == 429 and attempt < MAX_REQUEST_ATTEMPTS and self.requests < MAX_REQUESTS:
-                wait = headers.get("retry-after", "2")
-                if wait.isascii() and wait.isdecimal() and len(wait) <= 2 and int(wait) <= 30:
-                    time.sleep(int(wait))
-                    continue
+
+    def retrieve(self, url, entry):
+        try:
+            response = self.open(Request(url, method="GET"), timeout=SOCKET_TIMEOUT_SECONDS)
+        except HTTPError as exc:
+            response = exc
+        except OSError as exc:
+            entry.update(stage="open", error_class=socket_error_class(exc) or "open_error")
+            raise RetrievalError(str(exc)) from exc
+        status = response.code
+        entry.update(status=status, headers={})
+        try:
+            with response:
+                entry["headers"] = {key.lower(): value for key, value in response.headers.items()
+                                    if key.lower().startswith("x-ratelimit") or key.lower() == "retry-after"}
+                body = response.read(MAX_BYTES + 1)
+        except (OSError, HTTPException) as exc:
+            entry.update(stage="read", error_class=socket_error_class(exc) or "read_error")
+            raise RetrievalError(f"response read failed: {exc}", status) from exc
+        entry["bytes"] = len(body)
+        if len(body) > MAX_BYTES:
+            entry.update(stage="read", error_class="response_size_limit")
+            raise RetrievalError("oversize response", status)
+        filename = f"response-{self.requests:05}.bin"
+        (self.output / filename).write_bytes(body)
+        entry.update(sha256=digest(body), file=filename)
+        if status != 200:
+            entry.update(stage="http", error_class=f"http_{status}")
             raise RetrievalError(f"{url}: HTTP {status}", status)
+        return body
+
+    @staticmethod
+    def retry_delay(entry, attempt):
+        status = entry.get("status")
+        if entry["error_class"] in {"timeout", "connection_reset", "connection_refused"}:
+            if status is None or status == 200 or status in RETRYABLE_HTTP_STATUSES:
+                return RETRY_BACKOFF_SECONDS[attempt - 1]
+        if entry["stage"] == "http":
+            if status in RETRYABLE_HTTP_STATUSES:
+                return RETRY_BACKOFF_SECONDS[attempt - 1]
+            if status == 429:
+                wait = entry["headers"].get("retry-after", "2")
+                if wait.isascii() and wait.isdecimal() and len(wait) <= 2 and int(wait) <= MAX_RETRY_AFTER_SECONDS:
+                    return int(wait)
+        return None
+
+    def log_attempt(self, entry):
+        self.log({**entry, "elapsed_seconds": time.monotonic() - self.last_request})
 
     def log(self, entry):
         with (self.output / "requests.jsonl").open("ab") as log:
@@ -531,7 +559,9 @@ def collect(http, start, end, closes, report):
                            "quote_page_budget": MAX_QUOTE_PAGES, "request_budget": MAX_REQUESTS,
                            "max_request_attempts": MAX_REQUEST_ATTEMPTS,
                            "socket_timeout_seconds": SOCKET_TIMEOUT_SECONDS,
-                           "timeout_backoff_seconds": TIMEOUT_BACKOFF_SECONDS, "pagination": "next_page_token", "attempt_log": "requests.jsonl"}
+                           "retry_backoff_seconds": RETRY_BACKOFF_SECONDS,
+                           "max_retry_after_seconds": MAX_RETRY_AFTER_SECONDS,
+                           "logical_requests": http.logical_requests, "pagination": "next_page_token", "attempt_log": "requests.jsonl"}
 
 
 def main(argv=None):

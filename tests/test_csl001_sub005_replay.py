@@ -18,6 +18,10 @@ class Sub005Tests(unittest.TestCase):
         self.assertEqual(metrics[3], Decimal("79.4138106670080"))
         self.assertLess(min(metrics[2:]), 500)
 
+    def test_oa03_request_logs_are_explicitly_rejected(self):
+        with self.assertRaisesRegex(ValueError, "OA-03 request logs are unsupported"):
+            RecordedMarket(Path("."), [{"logical_request": 1}])
+
     def test_recorded_market_replays_retry_checks_url_and_uses_request_time_bound(self):
         url = probe.data_url("quotes", 0, 300)
         body = b'{"quotes":null,"next_page_token":null}'

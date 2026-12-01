@@ -26,11 +26,12 @@ def quote(slot, **overrides):
 
 class FakeHTTP:
     def __init__(self, responses):
-        self.requests = 0
+        self.requests = self.logical_requests = 0
         self.responses = iter(responses)
 
     def get(self, url):
         self.requests += 1
+        self.logical_requests += 1
         return next(self.responses), (END + 300) * probe.NS
 
 

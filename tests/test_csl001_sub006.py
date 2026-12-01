@@ -31,7 +31,7 @@ class Sub006Tests(unittest.TestCase):
                 if stage == "fees":
                     responses.extend([Response(200, quote_response), Response(code, b"fee fixture")])
                 else:
-                    responses.append(Response(code, b"quote unavailable"))
+                    responses.extend(Response(code, b"quote unavailable") for _ in range(4))
                 with (patch.object(probe, "build_opener") as opener,
                       patch.object(probe.time, "time", return_value=END + 120),
                       patch.object(probe.time, "time_ns", return_value=(END + 120) * probe.NS),
@@ -49,7 +49,7 @@ class Sub006Tests(unittest.TestCase):
                         self.assertEqual(probe.main(argv), 0)
                 receipt = json.loads(stdout.getvalue())
                 report = probe.verify_snapshot(output, receipt["seal_sha256"])
-                self.assertEqual(report["report_version"], 4)
+                self.assertEqual(report["report_version"], 5)
                 if stage == "quote":
                     self.assertEqual(report["status"], "failed")
                     self.assertNotIn("fees", report)

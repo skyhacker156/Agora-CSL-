@@ -21,6 +21,8 @@ SAMPLE_HASH = "1afb74e15bc99fd26977a8a0955cd57c0243e75a671d11c8507454e9e4776ed8"
 class RecordedMarket:
     def __init__(self, folder, attempts):
         self.folder = folder
+        if any("logical_request" in entry for entry in attempts):
+            raise ValueError("OA-03 request logs are unsupported by the Attempt 02 replay")
         self.attempts = iter(attempts)
         self.requests = 0
 
