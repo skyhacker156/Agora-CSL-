@@ -1,6 +1,6 @@
 # CSL-001 feasibility execution: specification-side instructions
 
-**Authority: NONE for trading.** No credentials, no orders. **Market-data collection is limited to the attempt 4 release (GPT, SUB-014). Run 2 requires a separate release.**
+**Authority: NONE for trading.** No credentials, no orders. **No market-data request.** Attempt 4 ended INCOMPLETE / UNSEALED (SUB-015). Attempt 5 requires GPT's minimum correction and a separate release.
 
 ## Canonical command source
 
@@ -26,7 +26,7 @@
 | Run 01 attempt 1 | `2e7fc64` (v3) | FAILED: quote page budget (CX-11) | `evidence/CSL001_FEASIBILITY_RUN_1.md` |
 | Run 01 attempt 2 | `9a4128f` (v3) | FAILED: fee page HTTP 403 after market data completed | `evidence/CSL001_FEASIBILITY_RUN_1_ATTEMPT_2.md` |
 | Run 01 attempt 3 | `dc72c7e` (v4) | FAILED: socket timeout during quote collection (CX-17) | `evidence/CSL001_FEASIBILITY_RUN_1_ATTEMPT_3.md` |
-| **Run 01 attempt 4** | **`97b743f` (v5)** | **Released (GPT)** | Seal-anchor record prepared on receipt of evidence |
+| **Run 01 attempt 4** | **`97b743f` (v5)** | **INCOMPLETE / UNSEALED** (abrupt termination after request 1152, HTTP 200, 2026-12-01T05:03:13Z; no report, failure or seal; empty stderr; root cause UNVERIFIED) | `evidence/CSL001_FEASIBILITY_RUN_1_ATTEMPT_4.md` (noncanonical; never promoted) |
 
 ## Gate state
 
@@ -37,7 +37,9 @@
 | 3 | OA-02 (fee isolation) | Technically closed by GPT |
 | 4 | OA-03 (transport resilience) | **Technically closed** (GPT; C1–C12 met) |
 | 5 | Windows offline preflight of `97b743f` | Result not relayed to Claude; covered by GPT's release |
-| 6 | **Execution release for attempt 4** | **Stands** (GPT, SUB-014). Collection is limited to this release; no additional collection |
+| 6 | Execution release for attempt 4 | Used; attempt 4 ended INCOMPLETE / UNSEALED (SUB-015) |
+| 7 | **GPT minimum correction for attempt 5** (SUB-015; Codex assessing an external supervisor) | **Pending** |
+| 8 | **Separate execution release for attempt 5** | **Required.** No request until issued |
 
 **FD18 is not a prerequisite** for venue-feasibility collection. It stays OPEN (`governance/FD18_DECISION_RECORD.md`). **PR-7** goes through `pilot/PR7_FEE_PROVENANCE_PROCEDURE.md` when `fees.status = "unavailable"`.
 
@@ -49,7 +51,7 @@
 4. **Output:** a new attempt directory outside the checkout. Attempts 1–3 are never overwritten. Failed runs are retained and sealed.
 5. **Status semantics (v5, unchanged from v4):** `status = "collected"` means market-data collection completed. `fees.status` is separate. `fees.pr_7` is always `UNVERIFIED`. `transport` carries the retry policy and `logical_requests`.
 6. **Anchoring:** the stdout `seal_sha256` is recorded in two independent places before any other use. One is a commit adding `evidence/CSL001_FEASIBILITY_RUN_1_ATTEMPT_4.md`. Raw market data is never committed.
-7. **Run 1 of record:** if attempt 4 completes market-data collection, it becomes Run 1 of record (OA-01 §4; OA-03 §4).
+7. **Run 1 of record:** the first attempt that completes market-data collection **with a seal** becomes Run 1 of record (OA-01 §4; OA-03 §4). Attempt 4 did not. An unsealed directory is never promoted or resumed.
 8. **Run 2 requires a separate release:** ≥ 24 h after Run 1 of record started; **same implementation `97b743f`**; same arguments, plus `--revision-of <run 1> --expected-seal-sha256 <run 1 anchored digest>`, after `--verify-snapshot` against that anchored digest.
 9. **No reruns to replace results.**
 
