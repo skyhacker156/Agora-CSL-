@@ -25,6 +25,7 @@
 | 2 | FD17 (PR-6 = 0) | **DECIDED and AUTHORIZED** (SUB-003) |
 | 3 | Windows offline preflight | **PASSED** (PREFLIGHT-01) |
 | 4 | Codex standalone handoff published | Attempt 1: `39b8a22` (**FAILED, CX-11**; `evidence/CSL001_FEASIBILITY_RUN_1.md`). Corrected: implementation `9a4128f`, handoff `efbc4a5` |
+| 4a | Run 01 attempt 2 (`9a4128f`) | **FAILED** on fee-page HTTP 403 after market-data acquisition completed (`evidence/CSL001_FEASIBILITY_RUN_1_ATTEMPT_2.md`). OA-02 (fee isolation) candidate; displayed-size concern (FD18). **Next attempt on hold** pending Codex findings, OA-02 and FD18 |
 | 5 | GPT review of the corrected implementation under OA-01 and the revised handoff | GPT source and test inspection done; OA-01 v2 final (Claude reconciliation complete). **PREFLIGHT-02 PASSED** (`evidence/CSL001_PREFLIGHT_02.md`) |
 | 6 | **Separate empirical execution release** | **Pending. Required before any Alpaca request** |
 
