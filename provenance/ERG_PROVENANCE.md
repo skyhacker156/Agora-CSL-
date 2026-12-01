@@ -35,6 +35,8 @@ k         = 1.0 (subject to the outcome-blind acceptance-rate gate)
 
 ## 4. Paths for FD08
 
+**Founder decision (2026-11-30): Path A.** ERG remains PROPOSED until steps 1–3 below are complete and GPT has judged the adapted rule. Step 1 (founder supplies files) is the current blocker. Until then, §2 is a placeholder definition and may change to match the antecedent.
+
 **Path A: pin and adapt the antecedent.**
 1. Founder supplies the E21/E22 source and configuration files with SHA-256 hashes, committed read-only under `provenance/antecedents/`, without modifying Ripeness evidence.
 2. Claude writes a mapping document: each E22 rule and its CSL-001 equivalent, with every adaptation (horizon, universe, threshold) named as a design choice.
@@ -42,7 +44,7 @@ k         = 1.0 (subject to the outcome-blind acceptance-rate gate)
 
 Cost: one more review cycle. Risk: the adaptation may itself be judged a new mechanism.
 
-**Path B: declare CSL-native (recommended).**
+**Path B: declare CSL-native (not selected; fallback if GPT judges the Path A adaptation a new mechanism).**
 1. Keep ERG as defined in §2, labelled PROPOSED, CSL-native.
 2. Amend FD02 from "Identify one existing Sentinel mechanism" to "Specify one Sentinel-proposed component with causal inputs pinned".
 3. Every result statement names "ERG (CSL-native)", never "the Ripeness economic-range gate".

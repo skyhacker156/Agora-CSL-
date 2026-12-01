@@ -73,6 +73,8 @@ Several of these are stricter than Claude's noncanonical probe, notably the plan
 
 v0.2 is written for Option A. Option B needs a short §3 and §5 amendment. Option C needs a fill-model redesign and pushes the pilot back.
 
+**Founder decision (2026-11-30): FD03 = Option A, conditional on the probe.** Codex is to retarget the canonical probe to Alpaca (`dispatches/CSL-001_D03_CODEX_RETARGET.md`, which adds IR-09 and IR-10). If Alpaca fails a predefined threshold, FD03 is reopened for Option B. Coinbase is preserved for future comparative use.
+
 ## 6. Disposition
 
 - **Codex probe:** retained as the proposed canonical implementation. Not compatible with D02 until IR-01 and IR-02 are met (blocking and high), and IR-03 to IR-06 for full coverage.

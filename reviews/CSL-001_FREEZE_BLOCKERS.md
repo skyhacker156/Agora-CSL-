@@ -5,9 +5,9 @@ CSL-001 is **NOT FREEZE-READY**. Every blocker below must be CLOSED, with eviden
 | ID | Blocker | Closes when | Owner | Status |
 |---|---|---|---|---|
 | FB-01 | GPT closure of G-CSL-01 to G-CSL-10 | Each reconciliation row is marked CLOSED by GPT, or reopened and re-resolved | GPT | OPEN |
-| FB-02 | ERG provenance path | FD08 decided. FD02 amended if Path B; antecedent files pinned and mapping reviewed if Path A | Founder (+GPT for Path A) | OPEN |
+| FB-02 | ERG provenance (FD08 = Path A, decided) | Founder supplies E21/E22 source and configuration files with SHA-256; files committed read-only under `provenance/antecedents/`; Claude's mapping document written; GPT judges same-mechanism; v0.2 §7 updated to the adapted rule | Founder → Claude → GPT | OPEN (awaiting files) |
 | FB-03 | Data feasibility | Canonical (Codex) probe meets `pilot/FEASIBILITY_REQUIREMENTS.md` PR-1 to PR-7; run 1 and revision run 2 (≥ 24 h apart) completed on Windows; reports returned; thresholds met, or FD03/FD04/FD10 revised | Codex implements; founder runs; Claude reviews | OPEN |
-| FB-12 | Venue conflict | FD03 decided (Option A, B or C in `reviews/CSL-001_D02_CODEX_COMPATIBILITY.md` §5); Codex probe revised for IR-01 (quote source) and IR-02 (missing slots measured, not fatal); v0.2 §3 and §5 amended if Option B or C | Founder decides; Codex implements | OPEN |
+| FB-12 | Venue (FD03 = A, conditional) | Codex probe retargeted to Alpaca per dispatch `CSL-001_D03_CODEX_RETARGET` (IR-01 to IR-08, PR-1 to PR-8); thresholds in `pilot/FEASIBILITY_REQUIREMENTS.md` §2 accepted by GPT **before** the probe runs; probe passes all thresholds, or FD03 is reopened for Option B | Codex implements; GPT accepts thresholds; founder runs | OPEN |
 | FB-04 | Pilot implementation | `PILOT_SPEC.md` accepted by GPT; `run_pilot.py` written with the §5 tests passing on Linux and Windows | Claude, then GPT review | OPEN |
 | FB-05 | Pilot results and N_B | P-1 to P-6 run and committed (commit Q); N_B ≤ n_feasible, or the founder records an FD05 decision | Founder runs; founder decides | OPEN |
 | FB-06 | Founder decisions | FD01, FD03 to FD06 and FD09 to FD16 decided and recorded | Founder | OPEN |

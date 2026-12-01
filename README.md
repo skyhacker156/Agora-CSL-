@@ -20,7 +20,7 @@ CSL-001 compares simple exposure, SMA 20/50, the same strategy with one Sentinel
 - [Founder decisions](governance/DECISIONS.md)
 - [Evidence rules](evidence/README.md)
 - [Threat register](reviews/THREATS.md)
-- A-TEAM dispatches: [D01](dispatches/CSL-001_D01.md), [D02](dispatches/CSL-001_D02.md), [D02 return](dispatches/CSL-001_D02_RETURN.md)
+- A-TEAM dispatches: [D01](dispatches/CSL-001_D01.md), [D02](dispatches/CSL-001_D02.md), [D02 return](dispatches/CSL-001_D02_RETURN.md), [D03 Codex retarget](dispatches/CSL-001_D03_CODEX_RETARGET.md)
 - [Roadmap](ROADMAP.md)
 
 ## Related research

@@ -4,14 +4,15 @@
 
 ## Gate 0: before any data run
 
-1. **FD03 decided** (venue Option A, B or C; `reviews/CSL-001_D02_CODEX_COMPATIBILITY.md` §5).
-2. **Codex probe revised** for at least IR-01 (quote source) and IR-02 (missing slots measured, not fatal), committed, and reviewed against `pilot/FEASIBILITY_REQUIREMENTS.md`.
+1. **FD03 decided: done** (2026-11-30, Option A, Alpaca, conditional on the probe).
+2. **Thresholds accepted by GPT** (`pilot/FEASIBILITY_REQUIREMENTS.md` §2) before any probe run.
+3. **Codex probe retargeted to Alpaca** per `dispatches/CSL-001_D03_CODEX_RETARGET.md` (IR-01 to IR-10), committed, and reviewed by Claude.
 
 Until both are done, do not run a feasibility probe for the record. The Claude probe under `pilot/noncanonical/` is not the feasibility record and is not run as one.
 
 ## Stage 1: canonical feasibility probe (Codex-owned)
 
-3. Use a fresh clone at the reviewed Codex commit, and record that hash:
+4. Use a fresh clone at the reviewed Codex commit, and record that hash:
 
    ```powershell
    cd $HOME\Desktop
@@ -21,13 +22,13 @@ Until both are done, do not run a feasibility probe for the record. The Claude p
    git log -1 --format=%H
    ```
 
-4. Run Codex's tests from the repository root with `py -3.12 -B -m unittest discover -s tests -v` (IR-08). Stop if anything fails.
-5. Run the probe exactly as its reviewed evidence document instructs. Outputs go **outside** the clone. Run once, then run the revision pass at least 24 hours later (PR-6).
-6. Return the outputs, their hashes and the clone hash. Claude reviews them against PR-1 to PR-7 and reports pass/fail per threshold.
+5. Run Codex's tests from the repository root with `py -3.12 -B -m unittest discover -s tests -v` (IR-08). Stop if anything fails.
+6. Run the probe exactly as its reviewed evidence document instructs. Outputs go **outside** the clone. Run once, then run the revision pass at least 24 hours later (PR-6).
+7. Return the outputs, their hashes and the clone hash. Claude reviews them against PR-1 to PR-7 and reports pass/fail per threshold.
 
 ## Stage 2: outcome-blind pilot (after GPT accepts `PILOT_SPEC.md` and `run_pilot.py` exists and passes its tests)
 
-7. Same pattern: fresh clone, tests, then one run with output outside the clone. Commit only `PILOT_REPORT.json`, its seal and `PILOT_REPORT.md` (commit Q).
+8. Same pattern: fresh clone, tests, then one run with output outside the clone. Commit only `PILOT_REPORT.json`, its seal and `PILOT_REPORT.md` (commit Q).
 
 ## Do not
 
