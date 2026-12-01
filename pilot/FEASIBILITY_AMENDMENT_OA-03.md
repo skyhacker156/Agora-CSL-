@@ -1,9 +1,22 @@
-# CSL-001 feasibility operational amendment OA-03 (version 1, CANDIDATE): bounded transport resilience
+# CSL-001 feasibility operational amendment OA-03 (version 2, FINAL CANDIDATE for GPT closure): bounded transport resilience
 
 **Operation:** SUBUTAI SUB-012. **Activation: NONE.** **Formal feasibility: UNVERIFIED.**
 **Amends:** requirements revision 5 (file SHA-256 `3aee5a0a…b6b2`, unchanged), as amended by OA-01 v2 and OA-02 v2. **Scope: transport retry behaviour only.**
 **Cause:** Run 01 attempt 3 failed on `<urlopen error timed out>` (CX-17; `evidence/CSL001_FEASIBILITY_RUN_1_ATTEMPT_3.md`).
-**Status:** candidate for Codex implementation and GPT review. Not in force.
+**Status:** final candidate for GPT closure (SUB-012B). Not in force until GPT closure and a Windows preflight. Requirements §1–§4 are unchanged from version 1 (C12 was added in version 1, at `f82c644`).
+
+## 0. Pinned implementation
+
+| Item | Value |
+|---|---|
+| Implementation | **`97b743f8cb9a9e2ce307b63513c0b02160d95e79`** (`codex/csl001-sub012a-oa03`) |
+| Handoff and abort inventory | **`9ccb0a5bf3e3c4c447dbc1e93df48cc9c09c0de7`**: `execution/CSL001_FEASIBILITY_SUB012A.md` |
+| `report_version` | **5** |
+| LF `implementation_sha256` | `csl001_alpaca_probe.py` **`419782790f1ad6b988d6ff80384a5657ac65c709189ff5be431594e208dfe644`**; `csl001_data_probe.py` **`34ded241a51560091a0402f33b10c58b51599897b78b3aced376b1290359871f`** |
+| Reconciliation | `reviews/CSL-001_OA03_RECONCILIATION.md`: **C1–C12 MET**; deviation D1 and residuals R1, R2 and N1 documented |
+| Claude checks | 34/34 tests; offline plan v5; sample hash; implementation hashes; no measurement, sampling or pagination-limit change |
+| Windows preflight | Pending |
+| `report_version` 5 field additions (`transport`) | `max_request_attempts`, `socket_timeout_seconds`, `retry_backoff_seconds`, `max_retry_after_seconds`, `logical_requests`. **No gating or diagnostic field path or meaning changes**, so the rev 5 / OA-02 mapping carries over unchanged |
 
 ## 1. What OA-03 changes
 
@@ -46,7 +59,7 @@ The transport may retry **transient** failures a **bounded** number of times, wi
 
 | Item | State |
 |---|---|
-| OA-03 | Version 1 candidate |
-| Implementation | First Codex commit `73b3c94` is **narrower than OA-03** (GPT: technical release withheld). Claude's per-criterion reconciliation: `reviews/CSL-001_OA03_RECONCILIATION.md` (5 met, 4 partial, 3 not met). **Corrected commit pending** (SUB-012A); reconciliation to be re-run |
-| Review | GPT, after implementation |
+| OA-03 | **Version 2, final candidate** for GPT closure |
+| Implementation | `73b3c94` was narrower than OA-03 (superseded). **Corrected and pinned: `97b743f`**; C1–C12 met |
+| Review | GPT: conditional acceptance for offline Windows preflight; closure pending |
 | Release | Separate execution release after a Windows preflight |
