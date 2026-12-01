@@ -15,7 +15,7 @@
 | LF `implementation_sha256`: `csl001_alpaca_probe.py` | **`fc1e50fe66ccde82df0a78f4f1cda113489229470b97b8ae9a3fe41d1b58cb82`** (changed) |
 | LF `implementation_sha256`: `csl001_data_probe.py` | **`34ded241a51560091a0402f33b10c58b51599897b78b3aced376b1290359871f`** (unchanged) |
 | Checks by Claude | Hashes computed from the commit; 22/22 tests pass (Linux, Python 3.13.18); the offline plan reproduces `report_version` 3, `window.sample_closes_sha256` `1afb74e1…76ed8`, and the hashes above (OBSERVED / COMPUTED) |
-| Windows | No `.gitattributes`, so CX-16 applies: the checkout must reproduce the LF hashes. PREFLIGHT-02 has been relayed to the founder by GPT; results pending |
+| Windows | No `.gitattributes`, so CX-16 applies: the checkout must reproduce the LF hashes. **PREFLIGHT-02 PASSED** (22/22 tests, both LF hashes matched, sample hash and window unchanged, `report_version` 3, clean tree; `evidence/CSL001_PREFLIGHT_02.md`) |
 | Change from `2e7fc64` (source) | `MAX_QUOTE_PAGES = 16` replaces the shared `MAX_PAGES = 4` for quotes; `MAX_BAR_PAGES = 4`; the page budget is selected per endpoint; the error text uses the actual budget; `transport` records `quote_page_budget` and `request_budget`. Nothing else in the probe source changed |
 
 ## 0a. Limits and resource-budget rationale
@@ -99,7 +99,8 @@ No economic, statistical or data-quality acceptance threshold is relaxed. No den
 
 | Item | State |
 |---|---|
-| OA-01 | **Version 2, final.** Submitted for GPT closure |
+| OA-01 | **Version 2, final. Claude reconciliation complete.** Submitted for GPT closure |
 | Corrected implementation | **Pinned: `9a4128f`** (`report_version` 3, LF hashes in §0) |
-| Execution handoff | `efbc4a5`, `execution/CSL001_FEASIBILITY_SUB004.md`; reconciled and relayed by GPT. PREFLIGHT-02 results pending |
+| Execution handoff | `efbc4a5`, `execution/CSL001_FEASIBILITY_SUB004.md`; reconciled and relayed by GPT. **PREFLIGHT-02 PASSED** |
+| Release | **Separate empirical retry release required** before Run 01 attempt 2 |
 | Release | **Separate empirical execution release still required** |

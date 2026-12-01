@@ -23,6 +23,7 @@ CSL-001 compares simple exposure, SMA 20/50, the same strategy with one Sentinel
 - [Convergence register](governance/CONVERGENCE_REGISTER.md)
 - [PREFLIGHT-01 record](evidence/CSL001_PREFLIGHT_01.md)
 - [Run 01 attempt 1 (FAILED) custody record](evidence/CSL001_FEASIBILITY_RUN_1.md)
+- [PREFLIGHT-02 record](evidence/CSL001_PREFLIGHT_02.md)
 - [Operational amendment OA-01](pilot/FEASIBILITY_AMENDMENT_OA-01.md)
 - [Evidence rules](evidence/README.md)
 - [Threat register](reviews/THREATS.md)
