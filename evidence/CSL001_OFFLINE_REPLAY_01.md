@@ -39,3 +39,9 @@
 - **Calculation:** Codex's source review (SOURCE-REVIEWED, `f1f0d9b`) finds no unit or conversion error. Alpaca's SDK maps `bs` and `as` to sizes in fractional BTC, and the probe multiplies each side's price by its own size. Replay confirms the figures reproduce from the bytes.
 - **Status:** the ~$79 median is now **probably genuine, not a calculation artifact.** The question remains open until Track B characterises the size distribution and Gemini's challenge covers feed construction and venue conventions.
 - **FD18 stays OPEN. No notional is selected** (SUB-006 §III).
+
+## 4. Addendum: SUB-006 closure preparation
+
+- **GPT independently computed the SHA-256 of the uploaded derived artifact: exact match `317996d5c300e7405888d57cfc00eb64bdc9ca154eab637d2a87f5000ea9e21a`.** GPT also inspected the artifact's lineage and all three measurement-match flags (history, bars, quotes). CLAIM_BASIS: COMPUTED (GPT); DOCUMENTED for Claude's record.
+- The replay script at the later commit `dc72c7e` hashes to `8e185975…34e5`, because a quote-summary hook was added. OFFLINE-REPLAY-01's lineage stays the replay at `72f9f8c` with script `1b72ec2a…`.
+- Classification unchanged: REPRODUCED (same functions). Not independent verification. Not Run 1 of record.
