@@ -16,8 +16,8 @@
 
 | Reviewer | State |
 |---|---|
-| GPT | Accounting package v2 (`d9e2626`): SUB9-G01 CLOSED; **SUB9-G02 CONDITIONALLY CLOSED** (GPT's condition was not relayed verbatim to Claude. Claude's reading, not attributed to GPT: it most plausibly depends on actual venue liquidation semantics for sub-minimum residuals; §3, item 3); SUB9-G03 CLOSED; SUB9-G04 CLOSED within accounting scope. Conditional support for Model P |
-| Gemini | **Temporarily unavailable; review outstanding; no concurrence attributed** |
+| GPT | Accounting package v2 (`d9e2626`): SUB9-G01 CLOSED; **SUB9-G02 CONDITIONALLY CLOSED: conditional on actual venue liquidation rules** (SUB-011; §3, item 3); SUB9-G03 CLOSED; SUB9-G04 CLOSED within accounting scope. Conditional support for Model P |
+| Gemini | **Temporarily unavailable** (recorded again at SUB-011); review outstanding; no concurrence attributed |
 | Claude | Recommends §1, with the conditions in §3 |
 
 ## 3. Conditions (binding if approved; none relaxes any threshold)
@@ -25,7 +25,7 @@
 **External verification required before freeze.** If any item contradicts the assumptions, FD18-a or FD18-c is reopened.
 1. **Current BTC/USD asset constraints:** minimum order quantity, quantity step and price increment, from the read-only asset-metadata interface Codex identified. FD18-a is reopened if the step ≠ 0.0001 BTC or 0.0005 BTC < the minimum.
 2. **PR-7 fee provenance,** including the fee currency on BTC/USD buys (`pilot/PR7_FEE_PROVENANCE_PROCEDURE.md`).
-3. **Fee settlement and liquidation semantics** where relevant: posting time, and whether sub-minimum residuals can be liquidated. These bear on the disclosed limitations, and plausibly on SUB9-G02's condition.
+3. **Fee settlement and liquidation semantics** where relevant: posting time, and whether sub-minimum residuals can be liquidated. These bear on the disclosed limitations, and are the condition on which SUB9-G02 rests.
 
 **Protocol and validation requirements:**
 4. **v0.3 protocol revision** carrying FD18-a to FD18-d, with a change log. **v0.2 is preserved unchanged in history.**
@@ -34,7 +34,7 @@
    - pilot P-3a, at signal times, on data **outside** the calibration corpus;
    - adequacy (unfillable ≤ 0.20) under the primary rule;
    - no re-sizing after any pilot or evaluation output. A P-3a FAIL leads to a depth-aware model or venue reconsideration, never a smaller size.
-7. **Disclosed limitations in every result statement:** in-kind fees, end-of-day posting, step rounding, sub-minimum residual (zero standalone liquidation value), and the outcome-correlated fee-valuation difference (bounded at 0.25% of the trade's gross move).
+7. **Disclosed limitations in every result statement:** in-kind fees, end-of-day posting, step rounding, sub-minimum residual (no independently sellable quantity under assumed rules; not necessarily zero economic value), and the outcome-correlated fee-valuation difference (bounded at 0.25% of the trade's gross move).
 
 **Unchanged:** every feasibility threshold (rev 5), FD17 (PR-6 = 0), OA-02 technical acceptance, the `report_version` 4 pins (`dc72c7e`), the MEI, the statistical rules, and the original protocol in history.
 

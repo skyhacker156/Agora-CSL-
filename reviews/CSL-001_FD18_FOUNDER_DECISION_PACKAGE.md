@@ -36,7 +36,7 @@
 1. **Disclosure:** the size was chosen after exposure to displayed-liquidity data, from capacity diagnostics only. No signal, return, P&L or arm quantity was seen.
 2. **Out-of-sample capacity validation:** pilot P-3a, at signal times, uses data **outside** the Sept–Nov calibration corpus (a new window under a future release). In-sample P-3a does not validate the size.
 3. **No re-sizing** after any pilot or evaluation output. A P-3a FAIL leads to a depth-aware model or venue reconsideration, never a smaller size.
-4. **Accounting conditions** (package §4): identical accounting across arms; episode independence as a declared abstraction; costs stated, not assumed equal; limitations disclosed (in-kind fees, end-of-day posting, step rounding, sub-minimum residual with zero standalone liquidation value); quantity-only Model I sensitivity reported descriptively.
+4. **Accounting conditions** (package §4): identical accounting across arms; episode independence as a declared abstraction; costs stated, not assumed equal; limitations disclosed (in-kind fees, end-of-day posting, step rounding, sub-minimum residual with no independently sellable quantity under assumed rules (not necessarily zero economic value)); quantity-only Model I sensitivity reported descriptively.
 5. **Venue facts recorded before freeze:**
    - fee currency and posting (PR-7);
    - current minimum and step (read-only asset-metadata interface).
