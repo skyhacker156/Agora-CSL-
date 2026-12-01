@@ -1,9 +1,9 @@
-# CSL-001 feasibility operational amendment OA-02 (version 1, CANDIDATE)
+# CSL-001 feasibility operational amendment OA-02 (version 1.1, CANDIDATE)
 
 **Operation:** SUBUTAI SUB-005. **Activation: NONE.** **Formal feasibility status: UNVERIFIED.**
 **Amends:** requirements revision 5 (file SHA-256 `3aee5a0a…b6b2`, unchanged) as operationally amended by OA-01 v2. **Scope: fee-document acquisition only.**
 **Cause:** Run 01 attempt 2 completed bar and quote acquisition, then failed on HTTP 403 from the Alpaca fee documentation page (`evidence/CSL001_FEASIBILITY_RUN_1_ATTEMPT_2.md`).
-**Status:** candidate for GPT reconciliation, Codex implementation proposal and Gemini challenge. Not in force.
+**Status:** candidate. Not in force. Version 1.1 (SUB-006) adds the reconciliation state in §5; the proposed text in §2 is unchanged from version 1.
 
 ## 1. Assessment
 
@@ -51,3 +51,21 @@ The page itself is not committed. A fee value other than 25 bps updates v0.2 §5
 
 - It does not admit attempt 2's measurements as a run of record. See `reviews/CSL-001_SUB005_ASSESSMENT.md` §2.
 - It does not address displayed size. That is a level-3 concern handled separately (assessment §3, FD18).
+
+## 5. Reconciliation state (version 1.1, SUB-006)
+
+| Item | State | Basis |
+|---|---|---|
+| Codex agreement with OA-02 design | **Aligned.** Codex's SUB-005 findings (`f1f0d9b`) propose the same separation: distinct market-data and fee statuses, PR-7 UNVERIFIED when the fee source is unavailable, historical failure status and seal preserved | SOURCE-REVIEWED by Codex; read by Claude |
+| Root cause confirmed | At `9a4128f` the fee GET is the last network call in `collect()`. Its HTTP 403 was caught by the outer handler, which wrote `failure.json` and sealed the attempt before the transport summary and report write were reached | Codex source review; Claude read the `72f9f8c` diff |
+| Programmatic access to the docs host | Refused (HTTP 403) from the founder's machine (attempt 2) **and** from Codex's environment for the hosted docs pages. This supports OA-02-3 (a manual fee-provenance record) as the expected PR-7 route, with OA-02-4 (no circumvention) in force | Founder-reported; Codex-reported |
+| Replay refactor | `collect_market()` was extracted at `72f9f8c`. The live fee behaviour is unchanged and OA-02 is **not** applied there | Diff (Claude) |
+| Codex Track A implementation | **Pending** (SUB-006 §II). Claude will check it against OA2-C1 to OA2-C6, with particular attention to OA2-C6: `report_version` bump or an explicit statement of the narrowed `status` meaning | — |
+| GPT reconciliation | Pending | — |
+| Gemini challenge (separating fee status from collection status) | Pending | — |
+
+**Remaining to finalise OA-02 (version 2):**
+- pin the Track A commit and its LF hashes;
+- check OA2-C1 to OA2-C6;
+- record GPT's reconciliation and any material Gemini finding;
+- set the Windows preflight.

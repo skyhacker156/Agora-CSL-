@@ -14,7 +14,7 @@ This is the repository custody entry (requirements rev 5 §4a) for a **failed** 
 | Start (UTC) | 2026-12-01T03:22:58Z |
 | End (UTC) | Not reported to Claude |
 | **Externally anchored seal SHA-256** | **`2428a2acb569a3c6ac5220c14fb351847d3795e97cc05543810af8ddb657346a`** |
-| External seal verification (`--verify-snapshot`) | **Pending** |
+| External seal verification (`--verify-snapshot`) | **Passed** (founder-reported, OFFLINE-REPLAY-01; `evidence/CSL001_OFFLINE_REPLAY_01.md`) |
 | Second custody location | **Founder to confirm** |
 | Raw market data | Not committed |
 

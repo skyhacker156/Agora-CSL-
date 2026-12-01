@@ -25,6 +25,7 @@ CSL-001 compares simple exposure, SMA 20/50, the same strategy with one Sentinel
 - [Run 01 attempt 1 (FAILED) custody record](evidence/CSL001_FEASIBILITY_RUN_1.md)
 - [PREFLIGHT-02 record](evidence/CSL001_PREFLIGHT_02.md)
 - [Run 01 attempt 2 (FAILED) custody record](evidence/CSL001_FEASIBILITY_RUN_1_ATTEMPT_2.md)
+- [OFFLINE-REPLAY-01 record](evidence/CSL001_OFFLINE_REPLAY_01.md)
 - [OA-02 candidate (fee isolation)](pilot/FEASIBILITY_AMENDMENT_OA-02.md) and [SUB-005 assessment](reviews/CSL-001_SUB005_ASSESSMENT.md)
 - [Operational amendment OA-01](pilot/FEASIBILITY_AMENDMENT_OA-01.md)
 - [Evidence rules](evidence/README.md)
