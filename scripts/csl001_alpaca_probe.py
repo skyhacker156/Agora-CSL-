@@ -1,0 +1,469 @@
+"""Collect outcome-blind BTC/USD feasibility evidence from Alpaca US crypto."""
+
+import argparse
+from bisect import bisect_right
+from collections import Counter
+from datetime import datetime, timezone
+from decimal import Decimal
+from hashlib import sha256
+from http.client import HTTPException
+import json
+import math
+from pathlib import Path
+import re
+import time
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, build_opener
+
+if __package__:
+    from .csl001_data_probe import NoRedirect, utc_text
+else:
+    from csl001_data_probe import NoRedirect, utc_text
+
+SYMBOL = "BTC/USD"
+DATA = "https://data.alpaca.markets/v1beta3/crypto/us"
+FEES = "https://docs.alpaca.markets/docs/crypto-fees"
+NS = 10**9
+SLOT = 300
+DAY = 86400
+LIMIT = 1000
+MAX_BYTES = 1024 * 1024
+MAX_REQUESTS = 8500
+MAX_PAGES = 4
+LATENCIES = (0, 10, 60)
+NOTIONALS = (500, 1000, 3000)
+
+
+def timestamp(value):
+    match = re.fullmatch(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,9}))?Z",
+                         value if isinstance(value, str) else "")
+    if not match:
+        raise ValueError("expected RFC 3339 UTC timestamp ending in Z")
+    seconds = datetime.strptime(match[1], "%Y-%m-%dT%H:%M:%S")
+    return int(seconds.replace(tzinfo=timezone.utc).timestamp()) * NS + int(
+        (match[2] or "").ljust(9, "0"))
+
+
+def encode(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), default=str).encode()
+
+
+def digest(body):
+    return sha256(body).hexdigest()
+
+
+def numeric(value):
+    if type(value) not in (int, Decimal) or not Decimal(value).is_finite():
+        raise ValueError("malformed numeric field")
+    return Decimal(value)
+
+
+def data_url(kind, start, end, limit=LIMIT, token=None):
+    if kind not in ("bars", "quotes"):
+        raise ValueError("unknown endpoint")
+    params = {"symbols": SYMBOL, "start": utc_text(start), "end": utc_text(end),
+              "limit": limit, "sort": "asc"}
+    if kind == "bars":
+        params["timeframe"] = "5Min"
+    if token is not None:
+        params["page_token"] = token
+    return f"{DATA}/{kind}?{urlencode(params)}"
+
+
+class Transport:
+    def __init__(self, output):
+        self.output = output
+        self.open = build_opener(NoRedirect()).open
+        self.requests = 0
+        self.last_request = None
+
+    def get(self, url):
+        # All callers use the two fixed data URLs or the fixed fee source.
+        if url != FEES and not url.startswith((f"{DATA}/bars?", f"{DATA}/quotes?")):
+            raise ValueError("endpoint outside Alpaca probe allowlist")
+        for attempt in range(2):
+            if self.requests >= MAX_REQUESTS:
+                raise ValueError("global HTTP request budget exhausted")
+            if self.last_request is not None:
+                time.sleep(max(0, 0.35 - (time.monotonic() - self.last_request)))
+            self.last_request = time.monotonic()
+            self.requests += 1
+            entry = {"url": url, "request": self.requests, "attempt": attempt + 1,
+                     "requested_utc": utc_text(int(time.time()))}
+            try:
+                response = self.open(Request(url, method="GET"), timeout=10)
+            except HTTPError as exc:
+                response = exc
+            except OSError as exc:
+                self.log({**entry, "error": str(exc)})
+                raise
+            try:
+                with response:
+                    status = response.code
+                    headers = {key.lower(): value for key, value in response.headers.items()
+                               if key.lower().startswith("x-ratelimit") or key.lower() == "retry-after"}
+                    body = response.read(MAX_BYTES + 1)
+            except (OSError, HTTPException) as exc:
+                self.log({**entry, "error": str(exc)})
+                raise ValueError(f"response read failed: {exc}") from exc
+            entry.update(status=status, headers=headers, bytes=len(body))
+            if len(body) > MAX_BYTES:
+                self.log({**entry, "error": "oversize response"})
+                raise ValueError("oversize response")
+            filename = f"response-{self.requests:05}.bin"
+            (self.output / filename).write_bytes(body)
+            self.log({**entry, "sha256": digest(body), "file": filename})
+            if status == 200:
+                return body, time.time_ns()
+            if status == 429 and attempt == 0:
+                wait = headers.get("retry-after", "2")
+                if wait.isascii() and wait.isdecimal() and len(wait) <= 2 and int(wait) <= 30:
+                    time.sleep(int(wait))
+                    continue
+            raise ValueError(f"{url}: HTTP {status}")
+
+    def log(self, entry):
+        with (self.output / "requests.jsonl").open("ab") as log:
+            log.write(encode(entry) + b"\n")
+
+
+def fetch_rows(http, kind, start, end, *, earliest=False):
+    rows = []
+    tokens = set()
+    token = None
+    for _ in range(1 if earliest else MAX_PAGES):
+        body, fetched = http.get(data_url(kind, start, end, 1 if earliest else LIMIT, token))
+        payload = json.loads(body, parse_float=Decimal)
+        if not isinstance(payload, dict) or kind not in payload or "next_page_token" not in payload:
+            raise ValueError(f"malformed {kind} envelope")
+        grouped = payload[kind]
+        page = [] if grouped is None else grouped.get(SYMBOL, []) if isinstance(grouped, dict) else None
+        if (not isinstance(page, list) or len(page) > (1 if earliest else LIMIT)
+                or (isinstance(grouped, dict) and set(grouped) - {SYMBOL})):
+            raise ValueError(f"malformed {kind} symbol rows")
+        for row in page:
+            if not isinstance(row, dict) or "t" not in row:
+                raise ValueError(f"malformed {kind} row")
+            stamp = timestamp(row["t"])
+            if not start * NS <= stamp <= end * NS or stamp > fetched:
+                raise ValueError(f"{kind} timestamp outside requested bounds or after retrieval")
+            rows.append((stamp, row))
+        token = payload["next_page_token"]
+        if token is not None and (not isinstance(token, str) or not token or len(token) > 2048):
+            raise ValueError("invalid pagination token")
+        if earliest or token is None:
+            return rows
+        if token in tokens:
+            raise ValueError("repeated pagination token")
+        tokens.add(token)
+    raise ValueError(f"{kind} page budget exhausted")
+
+
+def ratio(numerator, denominator):
+    return numerator / denominator if denominator else None
+
+
+def bar_metrics(rows, start, end):
+    fields = ("o", "h", "l", "c", "v", "n")
+    bars = {}
+    seen = set()
+    defects = Counter()
+    excluded = set()
+    previous = -1
+    for stamp, row in rows:
+        try:
+            opening, high, low, close, volume, trades = (numeric(row[key]) for key in fields)
+        except KeyError as exc:
+            raise ValueError(f"missing bar field {exc}") from exc
+        if type(row["n"]) is not int or volume < 0 or trades < 0:
+            raise ValueError("invalid bar volume or trade count")
+        if stamp == end * NS:
+            continue
+        if stamp <= previous:
+            defects["nonascending"] += 1
+            excluded.add(stamp)
+        previous = stamp
+        if stamp in seen:
+            defects["duplicate"] += 1
+            excluded.add(stamp)
+        seen.add(stamp)
+        if stamp % (SLOT * NS):
+            defects["misaligned"] += 1
+            continue
+        if low <= 0 or not (low <= opening <= high and low <= close <= high):
+            defects["ohlc_invalid"] += 1
+            continue
+        bars[stamp // NS] = (row, volume == 0, volume == 0 or trades == 0)
+    for stamp in excluded:
+        if stamp % (SLOT * NS) == 0:
+            bars.pop(stamp // NS, None)
+
+    daily = {}
+    streak = 0
+    gaps = []
+    present_window = []
+    majority = windows = 0
+    for slot in range(start, end, SLOT):
+        day = utc_text(slot)[:10]
+        daily.setdefault(day, {"expected": 0, "rows": [], "zero": 0, "derived": 0})
+        bucket = daily[day]
+        bucket["expected"] += 1
+        if slot not in bars:
+            streak += 1
+            present_window.clear()
+            continue
+        if streak:
+            gaps.append(streak)
+            streak = 0
+        row, zero, derived = bars[slot]
+        bucket["rows"].append({
+            **{key: str(numeric(row[key]).normalize()) for key in fields},
+            "t": utc_text(slot),
+            **({"vw": str(numeric(row["vw"]).normalize())} if "vw" in row else {}),
+        })
+        bucket["zero"] += zero
+        bucket["derived"] += derived
+        present_window.append(derived)
+        if len(present_window) == 12:
+            windows += 1
+            majority += sum(present_window) > 6
+            del present_window[0]
+    if streak:
+        gaps.append(streak)
+    for bucket in daily.values():
+        day_rows = bucket.pop("rows")
+        bucket.update(present=len(day_rows), sha256=digest(encode(day_rows)),
+                      missing_share=ratio(bucket["expected"] - len(day_rows), bucket["expected"]),
+                      zero_share=ratio(bucket["zero"], len(day_rows)),
+                      derived_share=ratio(bucket["derived"], len(day_rows)))
+    expected = (end - start) // SLOT
+    return bars, {
+        "expected": expected, "present": len(bars), "defects": defects, "daily": daily,
+        "missing_share": ratio(expected - len(bars), expected),
+        "longest_missing_slots": max(gaps, default=0),
+        "missing_runs_over_12": sum(gap > 12 for gap in gaps),
+        "days_over_20pct_missing": sum(day["missing_share"] > .2 for day in daily.values()),
+        "zero_volume_share": ratio(sum(item[1] for item in bars.values()), len(bars)),
+        "quote_derived_share": ratio(sum(item[2] for item in bars.values()), len(bars)),
+        "complete_12_bar_windows": windows, "majority_derived_share": ratio(majority, windows),
+    }
+
+
+def quote_fields(row):
+    try:
+        return tuple(numeric(row[field]) for field in ("bp", "ap", "bs", "as"))
+    except KeyError as exc:
+        raise ValueError(f"missing quote field {exc}") from exc
+
+
+def quote_at(quotes, stamps, instant):
+    index = bisect_right(stamps, instant) - 1
+    if index < 0:
+        return "missing", None
+    if instant - stamps[index] > 60 * NS:
+        return "stale", None
+    bid, ask, bid_size, ask_size = quotes[index][1]
+    if bid <= 0 or ask <= bid:
+        return "invalid_prices", None
+    if min(bid_size, ask_size) <= 0:
+        return "invalid_size", None
+    midpoint = (bid + ask) / 2
+    spread = (ask - bid) / midpoint * 10000
+    if spread > 100:
+        return "spread_cap", None
+    return "valid", (midpoint, spread, bid * bid_size, ask * ask_size)
+
+
+def quantiles(values):
+    values = sorted(values)
+    return {f"p{p}": values[math.ceil(len(values) * p / 100) - 1]
+            for p in (50, 75, 90, 99)} if values else {}
+
+
+def quote_metrics(samples, bars, start=None, end=None):
+    reasons = {delay: Counter() for delay in LATENCIES}
+    values = {delay: [] for delay in LATENCIES}
+    delays = []
+    sample_count = present = ordering = cross_checked = cross_pass = 0
+    previous_stamp = start * NS if start is not None else None
+    largest_gap = 0
+    for close, rows in samples:
+        sample_count += 1
+        present += bool(rows)
+        ordering += sum(b[0] < a[0] for a, b in zip(rows, rows[1:]))
+        quotes = sorted(((stamp, quote_fields(row)) for stamp, row in rows), key=lambda pair: pair[0])
+        stamps = [stamp for stamp, _ in quotes]
+        if previous_stamp is not None:
+            for stamp in stamps:
+                if start * NS <= stamp <= end * NS:
+                    largest_gap = max(largest_gap, stamp - previous_stamp)
+                    previous_stamp = stamp
+        index = bisect_right(stamps, close * NS - 1)
+        if index < len(stamps):
+            delays.append(Decimal(stamps[index] - close * NS) / NS)
+        for delay in LATENCIES:
+            reason, metrics = quote_at(quotes, stamps, (close + delay) * NS)
+            reasons[delay][reason] += 1
+            if metrics is not None:
+                values[delay].append(metrics[1:])
+        if close in bars and bars[close][2]:
+            cross_checked += 1
+            prevailing = bisect_right(stamps, close * NS) - 1
+            if prevailing >= 0:
+                bid, ask, _, _ = quotes[prevailing][1]
+                row = bars[close][0]
+                cross_pass += bid > 0 and ask > bid and row["l"] <= (bid + ask) / 2 <= row["h"]
+    result = {}
+    for delay in LATENCIES:
+        valid = values[delay]
+        spreads = [item[0] for item in valid]
+        result[str(delay)] = {
+            "coverage": ratio(len(valid), sample_count), "reasons": reasons[delay],
+            "spread_bps": quantiles(spreads), "median_half_spread_bps": quantiles(
+                [spread / 2 for spread in spreads]).get("p50"),
+            "bid_usd": quantiles([item[1] for item in valid]),
+            "ask_usd": quantiles([item[2] for item in valid]),
+            "both_sides_share_of_samples": {
+                str(size): ratio(sum(min(bid, ask) >= size for _, bid, ask in valid), sample_count)
+                for size in NOTIONALS},
+        }
+    report = {"sample_count": sample_count, "returned_share": ratio(present, sample_count),
+            "latencies_seconds": result, "ordering_violations": ordering,
+            "first_quote_delay_seconds": quantiles(delays), "cross_feed_checked": cross_checked,
+            "cross_feed_consistency": ratio(cross_pass, cross_checked)}
+    if previous_stamp is not None:
+        largest_gap = max(largest_gap, end * NS - previous_stamp) / NS
+        report["largest_gap_between_observations_seconds"] = largest_gap
+        report["continuity_24h"] = "demonstrated" if largest_gap <= DAY and present else "unverified"
+    return report
+
+
+def plan(end, days, sample_count, now):
+    if not 1 <= days <= 90 or not 1 <= sample_count <= min(2000, days * 288):
+        raise ValueError("use 1–90 days and 1–2000 samples, at most one per slot")
+    start = end - days * DAY
+    if end % DAY or start < 0 or end + 120 > now:
+        raise ValueError("end must be UTC midnight with the final quote window completed")
+    slots = days * 288
+    closes = [start + ((index * slots // sample_count) + 1) * SLOT
+              for index in range(sample_count)]
+    return start, closes
+
+
+def seal(output):
+    hashes = {file.name: digest(file.read_bytes()) for file in sorted(output.iterdir())
+              if file.is_file() and file.name != "seal.json"}
+    with (output / "seal.json").open("xb") as stream:
+        stream.write(encode(hashes) + b"\n")
+
+
+def read_previous(folder):
+    previous = json.loads((folder / "seal.json").read_bytes())
+    if set(previous) != {file.name for file in folder.iterdir()} - {"seal.json"}:
+        raise ValueError("prior snapshot has missing or unexpected files")
+    for name, expected in previous.items():
+        if digest((folder / name).read_bytes()) != expected:
+            raise ValueError(f"prior snapshot hash mismatch: {name}")
+    return json.loads((folder / "report.json").read_bytes())
+
+
+def compare(current, previous):
+    if previous["status"] != "collected" or current["window"] != previous["window"]:
+        raise ValueError("prior run must be successful and use the identical window and sample count")
+    if timestamp(current["started_utc"]) - timestamp(previous["started_utc"]) < DAY * NS:
+        raise ValueError("revision runs must start at least 24 hours apart")
+    before = previous["bars"]["daily"]
+    after = current["bars"]["daily"]
+    days = {day: {"before": before[day], "after": after[day]}
+            for day in after if before[day]["sha256"] != after[day]["sha256"]}
+    return {"previous_started_utc": previous["started_utc"], "changed_days": days,
+            "changed_share": ratio(len(days), len(after))}
+
+
+def collect(http, start, end, closes, report):
+    began = time.monotonic()
+    origin = int(datetime(2015, 1, 1, tzinfo=timezone.utc).timestamp())
+    history = {}
+    for kind in ("bars", "quotes"):
+        earliest = fetch_rows(http, kind, origin, end, earliest=True)
+        if earliest:
+            stamp, row = earliest[0]
+            if kind == "quotes":
+                quote_fields(row)
+            else:
+                if stamp % (SLOT * NS):
+                    raise ValueError("earliest bar is off grid")
+                bar_metrics(earliest, stamp // NS, stamp // NS + SLOT)
+        history[kind] = {"earliest_at_or_after_2015": earliest[0][1]["t"] if earliest else None,
+                         "age_days_at_end": (end * NS - earliest[0][0]) / (DAY * NS)
+                         if earliest else None}
+    report["history"] = history
+    rows = []
+    for lower in range(start, end, 3 * DAY):
+        upper = min(lower + 3 * DAY, end)
+        # Keep the final end boundary for validation, but avoid overlap across chunks.
+        rows.extend(pair for pair in fetch_rows(http, "bars", lower, upper)
+                    if upper == end or pair[0] < upper * NS)
+    bars, report["bars"] = bar_metrics(rows, start, end)
+    samples = ((close, fetch_rows(http, "quotes", close - 120, close + 120))
+               for close in closes)
+    report["quotes"] = quote_metrics(samples, bars, start, end)
+    fees, fetched = http.get(FEES)
+    report["fees"] = {"source_url": FEES, "retrieved_utc": utc_text(fetched // NS),
+                      "sha256": digest(fees), "tier_1_confirmation": "manual_required"}
+    report["transport"] = {"requests": http.requests, "wall_seconds": time.monotonic() - began,
+                           "rows_per_page_limit": LIMIT, "page_budget": MAX_PAGES,
+                           "pagination": "next_page_token", "attempt_log": "requests.jsonl"}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--end", required=True, help="completed UTC midnight (YYYY-MM-DDT00:00:00Z)")
+    parser.add_argument("--days", type=int, default=90)
+    parser.add_argument("--quote-samples", type=int, default=2000)
+    parser.add_argument("--request", action="store_true")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--revision-of", type=Path)
+    args = parser.parse_args(argv)
+    output = None
+    try:
+        now = int(time.time())
+        end_stamp = timestamp(args.end)
+        if end_stamp % NS:
+            raise ValueError("end cannot have fractional seconds")
+        end = end_stamp // NS
+        start, closes = plan(end, args.days, args.quote_samples, now)
+        window = {"start_utc": utc_text(start), "end_utc": utc_text(end),
+                  "quote_samples": len(closes)}
+        report = {"status": "planned", "venue": "Alpaca US crypto", "symbol": SYMBOL,
+                  "window": window, "started_utc": utc_text(now)}
+        if args.request:
+            if args.output is None:
+                raise ValueError("--request requires a new output directory outside the clone")
+            output_path = args.output.resolve()
+            if output_path.is_relative_to(Path(__file__).resolve().parents[1]):
+                raise ValueError("output must be outside the clone")
+            previous = read_previous(args.revision_of) if args.revision_of else None
+            if previous:
+                # Validate the comparison before opening any network connection.
+                compare({**report, "bars": previous["bars"]}, previous)
+            output_path.mkdir()
+            output = output_path
+            collect(Transport(output), start, end, closes, report)
+            report["status"] = "collected"
+            if previous:
+                report["revision"] = compare(report, previous)
+            (output / "report.json").write_bytes(encode(report) + b"\n")
+            seal(output)
+    except (ValueError, OSError, URLError, KeyError, TypeError) as exc:
+        if output is not None:
+            (output / "failure.json").write_bytes(encode({"status": "failed", "error": str(exc)}))
+            seal(output)
+        parser.exit(1, f"probe failed: {exc}\n")
+    print(encode(report).decode())
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
