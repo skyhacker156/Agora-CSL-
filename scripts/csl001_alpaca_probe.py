@@ -31,6 +31,9 @@ DAY = 86400
 LIMIT = 1000
 MAX_BYTES = 1024 * 1024
 MAX_REQUESTS = 8500
+MAX_REQUEST_ATTEMPTS = 2
+SOCKET_TIMEOUT_SECONDS = 10
+TIMEOUT_BACKOFF_SECONDS = 2
 MAX_BAR_PAGES = 4
 MAX_QUOTE_PAGES = 16
 LATENCIES = (0, 10, 60)
@@ -79,6 +82,12 @@ class RetrievalError(ValueError):
         self.status = status
 
 
+def is_timeout(error):
+    return isinstance(error, TimeoutError) or (
+        isinstance(error, URLError) and isinstance(error.reason, TimeoutError)
+    )
+
+
 class Transport:
     def __init__(self, output):
         self.output = output
@@ -90,30 +99,47 @@ class Transport:
         # All callers use the two fixed data URLs or the fixed fee source.
         if url != FEES and not url.startswith((f"{DATA}/bars?", f"{DATA}/quotes?")):
             raise ValueError("endpoint outside Alpaca probe allowlist")
-        for attempt in range(2):
+        for attempt in range(1, MAX_REQUEST_ATTEMPTS + 1):
             if self.requests >= MAX_REQUESTS:
                 raise RetrievalError("global HTTP request budget exhausted")
             if self.last_request is not None:
                 time.sleep(max(0, 0.35 - (time.monotonic() - self.last_request)))
             self.last_request = time.monotonic()
             self.requests += 1
-            entry = {"url": url, "request": self.requests, "attempt": attempt + 1,
+            entry = {"url": url, "request": self.requests, "attempt": attempt,
                      "requested_utc": utc_text(int(time.time()))}
             try:
-                response = self.open(Request(url, method="GET"), timeout=10)
+                response = self.open(Request(url, method="GET"), timeout=SOCKET_TIMEOUT_SECONDS)
             except HTTPError as exc:
                 response = exc
             except OSError as exc:
-                self.log({**entry, "error": str(exc)})
+                timed_out = is_timeout(exc)
+                retry = timed_out and attempt < MAX_REQUEST_ATTEMPTS and self.requests < MAX_REQUESTS
+                self.log({**entry, "stage": "open", "timeout": timed_out,
+                          "retry_backoff_seconds": TIMEOUT_BACKOFF_SECONDS if retry else None,
+                          "error": str(exc)})
+                if retry:
+                    time.sleep(TIMEOUT_BACKOFF_SECONDS)
+                    continue
                 raise RetrievalError(str(exc)) from exc
             status = response.code
+            headers = {}
             try:
                 with response:
                     headers = {key.lower(): value for key, value in response.headers.items()
                                if key.lower().startswith("x-ratelimit") or key.lower() == "retry-after"}
                     body = response.read(MAX_BYTES + 1)
             except (OSError, HTTPException) as exc:
-                self.log({**entry, "error": str(exc)})
+                timed_out = is_timeout(exc)
+                retry = (status == 200 and timed_out and attempt < MAX_REQUEST_ATTEMPTS
+                         and self.requests < MAX_REQUESTS)
+                self.log({**entry, "status": status, "headers": headers, "stage": "read",
+                          "timeout": timed_out,
+                          "retry_backoff_seconds": TIMEOUT_BACKOFF_SECONDS if retry else None,
+                          "error": str(exc)})
+                if retry:
+                    time.sleep(TIMEOUT_BACKOFF_SECONDS)
+                    continue
                 raise RetrievalError(f"response read failed: {exc}", status) from exc
             entry.update(status=status, headers=headers, bytes=len(body))
             if len(body) > MAX_BYTES:
@@ -124,7 +150,7 @@ class Transport:
             self.log({**entry, "sha256": digest(body), "file": filename})
             if status == 200:
                 return body, time.time_ns()
-            if status == 429 and attempt == 0:
+            if status == 429 and attempt < MAX_REQUEST_ATTEMPTS and self.requests < MAX_REQUESTS:
                 wait = headers.get("retry-after", "2")
                 if wait.isascii() and wait.isdecimal() and len(wait) <= 2 and int(wait) <= 30:
                     time.sleep(int(wait))
@@ -503,7 +529,9 @@ def collect(http, start, end, closes, report):
     report["transport"] = {"requests": http.requests, "wall_seconds": time.monotonic() - began,
                            "rows_per_page_limit": LIMIT, "page_budget": MAX_BAR_PAGES,
                            "quote_page_budget": MAX_QUOTE_PAGES, "request_budget": MAX_REQUESTS,
-                           "pagination": "next_page_token", "attempt_log": "requests.jsonl"}
+                           "max_request_attempts": MAX_REQUEST_ATTEMPTS,
+                           "socket_timeout_seconds": SOCKET_TIMEOUT_SECONDS,
+                           "timeout_backoff_seconds": TIMEOUT_BACKOFF_SECONDS, "pagination": "next_page_token", "attempt_log": "requests.jsonl"}
 
 
 def main(argv=None):
