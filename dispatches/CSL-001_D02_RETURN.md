@@ -53,7 +53,7 @@ The Codex probe (`64a846f`, 6/6 tests pass, also on Python 3.13) is a well-bound
 - Coinbase's candles API has no historical quotes, so v0.2 §5 cannot be built from it (CX-01, blocking).
 - Coinbase omits no-trade intervals, while Codex's validator aborts on any missing candle. The missing share (PR-4) therefore cannot be measured (CX-02, high).
 
-Interface requirements IR-01 to IR-08 are stated for Codex; neither implementation was modified. The venue is escalated to FD03, with options A, B and C. The recommendation is A (Alpaca throughout).
+Interface requirements IR-01 to IR-08 were stated for Codex (later extended to IR-01 to IR-10 in D03); neither implementation was modified. The venue is escalated to FD03, with options A, B and C. The recommendation is A (Alpaca throughout).
 
 ## V. Questions for GPT
 

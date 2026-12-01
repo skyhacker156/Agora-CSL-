@@ -1,56 +1,102 @@
-# CSL-001 market-data feasibility requirements
+# CSL-001 market-data feasibility requirements (revision 3)
 
-**Status:** requirements for the **canonical** feasibility probe (Codex-owned). **Venue: Alpaca** (FD03 = Option A, decided 2026-11-30, **conditional on this probe**). **Activation: NONE.**
+**Status:** CANDIDATE for GPT threshold acceptance (COP-001.1 §V). Not yet pinned. **No Alpaca feasibility data may be collected until this revision is accepted and pinned.**
+**Venue:** Alpaca US crypto v1beta3 (FD03 = Option A, conditional on this document). **Activation: NONE.**
+**Implementation reviewed against:** Codex `fa9d46d8784d7fd43d09c5530ad270bc1c751329` (`scripts/csl001_alpaca_probe.py`). Every threshold below names the report field it is evaluated on.
+**Requirement inventory:** PR-1, PR-2, PR-3, PR-4, PR-4a, PR-4b, PR-5, PR-6, PR-7, PR-8, plus diagnostics D-1 to D-4.
+**Changes from revision 2:** resolve FPR-01 to FPR-07. See `reviews/CSL-001_FPR_RECONCILIATION.md`.
 
-This document states what the probe must establish, and the pass thresholds Alpaca must meet. It does not prescribe an implementation. The Codex retargeting instructions are in `dispatches/CSL-001_D03_CODEX_RETARGET.md`. The compatibility review of the original Coinbase probe is `reviews/CSL-001_D02_CODEX_COMPATIBILITY.md`. Claude's earlier probe is a noncanonical development artifact (`pilot/noncanonical/claude_probe/`).
-
-## 1. Constraints on any canonical probe
+## 1. Constraints on the canonical probe
 
 - Read-only public market data. HTTPS GET only.
 - No credentials or account endpoints. No trading or order endpoints.
 - Must not compute SMA, crossover signals, ERG decisions, returns, P&L or any arm contrast.
-- Writes only outside the git clone. Never overwrites an earlier run.
-- Any historical window is permitted, because every v0.2 evaluation datum is prospective.
-- Raw responses are retained outside the clone (or byte-reproducible), with SHA-256 per response.
-- **Integrity errors abort** (bad JSON, wrong host, oversize response, malformed rows). **Data defects are measured, not fatal** (missing bars, gaps, zero-volume bars, invalid quotes).
+- Output goes to a new directory outside the clone. Raw responses are retained with SHA-256, and the run is sealed.
+- Integrity errors abort the run (malformed envelope or rows, bad timestamps, timestamps after retrieval, oversize response, request budget exhausted). Data defects are measured, not fatal.
 
-## 2. Requirements and predefined thresholds
+## 2. Frozen inputs (FPR-01)
 
-**The thresholds below are fixed before any probe output is seen.** They become binding when GPT accepts them (freeze blocker FB-12). They may not be changed after the probe runs. If a threshold proves ill-posed, that is recorded as a finding and resolved by a founder decision. It is never resolved by editing the number.
-
-| ID | Measures | Pass threshold |
-|---|---|---|
-| PR-1 | **Historical coverage.** Earliest available 5-minute bar and earliest top-of-book quote for BTC/USD; continuity of both over the 90-day pilot window | Both available ≥ 120 days before probe end, with no gap > 24 h in either across the pilot window |
-| PR-2 | **Bid/ask availability.** Historical quotes (bid price, bid size, ask price, ask size) at sampled bar closes across the pilot window | Quotes returned for ≥ 99% of sampled ±120 s windows |
-| PR-3 | **Pagination and rate limits.** Rows per request; pagination mechanism; observed rate-limit headers; 429 and retry behaviour; requests and wall time for the 90-day pull | 90-day bars plus ≥ 2,000 quote samples pulled reproducibly, with no unrecovered errors |
-| PR-4 | **Missing bars.** Expected vs present 5-minute slots, missing share, longest missing run, days > 20% missing; duplicate, misaligned and OHLC-invalid counts (counted as missing) | Missing share ≤ 5%; no more than 3 days > 20% missing; longest run ≤ 12 slots (1 h) except at most 3 runs |
-| PR-4a | **Zero-volume frequency.** Share of present bars with volume = 0, overall and per UTC day | Reported (no pass/fail alone; feeds PR-4b) |
-| PR-4b | **Quote-derived bar prevalence.** Share of present bars whose OHLC is quote-derived (volume = 0 or trade count = 0, per Alpaca's documented behaviour), overall and per day. Also the share of 12-bar windows (the ERG window) in which more than half of the bars are quote-derived | Quote-derived share of present bars ≤ 50% **and** majority-quote-derived 12-bar windows ≤ 50%. Above either, ERG would mostly read quote ranges rather than traded ranges: FAIL |
-| PR-5 | **Spread distribution and quote validity.** At λ ∈ {0, 10, 60} s after sampled bar closes: valid-quote coverage (v0.2 §5.2); invalid-reason counts; spread quantiles (p50/p75/p90/p99); median half-spread; top-of-book USD size quantiles; share where both sides cover $500 / $1,000 / $3,000; first-quote delay after bar close | ≥ 95% valid at λ = 10 s; median spread ≤ 25 bps. Size coverage at $3,000 below 80% does not fail FD03; it triggers the FD04 notional fallback |
-| PR-6 | **Revision and snapshot integrity.** Per-UTC-day canonical bar hash; second pull ≥ 24 h later; changed-day list; seal over outputs | Changed days ≤ 1% of pilot days, each characterised |
-| PR-7 | **Fee provenance.** Alpaca crypto fee source URL, retrieval time, SHA-256, parsed Tier 1 maker/taker | Taker fee confirmed and cited (manual confirmation allowed if parsing fails) |
-| PR-8 | **Timestamp consistency.** Bars: grid alignment, strict ordering, uniqueness, UTC `Z` format. Quotes: non-decreasing timestamps, nanosecond parse, no timestamps later than the fetch time. Cross-feed: for sampled quote-derived bars, the prevailing quote midpoint at bar open lies within the bar's [low, high] | Misaligned, duplicate or out-of-order bars ≤ 0.1% of slots; quote ordering violations = 0 after the API sort; cross-feed consistency ≥ 99% of samples |
-
-## 3. Decision rule (FD03)
-
-1. **All of PR-1 to PR-8 pass:** FD03 Option A stands. Proceed to the pilot specification review (FB-04).
-2. **Any threshold fails:** FD03 is **REOPENED**. Record the failed IDs and values, then evaluate Option B (Coinbase bars, Alpaca quotes) under a separate amendment. If PR-2, PR-5 or PR-8 (quotes) failed, Option B does not cure the failure, and the protocol's fill model needs revision.
-3. **No silent substitution.** No probe, pilot or protocol step may switch venue without a recorded founder decision.
-4. **Coinbase is preserved** as a potential future comparative data source. The Codex Coinbase probe (`64a846f`) is retained unmodified.
-
-## 4. Mapping to protocol and decisions
-
-| Requirement | Feeds |
+| Input | Value |
 |---|---|
-| PR-1, PR-4, PR-4a, PR-4b, PR-8 | FD03; v0.2 §3 (grid, validity); ERG validity (§7) |
-| PR-2, PR-5 | v0.2 §5 fill model; FD04 (notional); FD10 (λ, staleness, spread cap) |
-| PR-3 | Pilot and collection logistics; FD12 |
-| PR-6 | v0.2 §3.6 canonical-snapshot rule |
-| PR-7 | v0.2 §5.6 fee constant and c_rt |
+| Probe commit | The Codex commit accepted at the convergence gate (currently `fa9d46d`; pinned in the acceptance record) |
+| Window W | **[2026-09-01T00:00:00Z, 2026-11-30T00:00:00Z)**: 90 days, 25,920 five-minute slots. CLI: `--end 2026-11-30T00:00:00Z --days 90` |
+| Quote samples | **N = 2,000** bar closes, deterministic: close_i = start + (⌊i · 25,920 / 2,000⌋ + 1) · 300 s, for i = 0 … 1,999 (as in `plan()`). No randomness. |
+| Quote request per sample | [close − 120 s, close + 120 s], `sort=asc`, ≤ 4 pages × 1,000 rows |
+| Latencies λ | {0, 10, 60} s. **Gating at λ = 10 s only.** |
+| Validity rules | Prevailing quote = last quote with t ≤ close + λ. Valid if age ≤ 60 s, bid > 0, ask > bid, both sizes > 0, spread ≤ 100 bps |
+| Bars request | 3-day chunks over W, `timeframe=5Min`, `sort=asc` |
+| Earliest-availability search | One request per feed, `limit=1`, from 2015-01-01 (bounded: two requests total) |
+| Run 2 | Same commit, same `--end`, same `--days`, same N; started ≥ 24 h after run 1 started; `--revision-of run-01` |
 
-## 5. Known limits
+These inputs are frozen once this revision is accepted. Changing any of them requires a new revision before any collection.
 
-- Top-of-book only. Alpaca serves the latest order book, not historical depth.
+## 3. Outcome semantics (FPR-07)
+
+Each gating requirement gets exactly one outcome:
+
+| Outcome | Meaning |
+|---|---|
+| **PASS** | Measured on a run with `status = "collected"`, and the threshold is met |
+| **FAIL** | Measured on a run with `status = "collected"`, and the threshold is not met |
+| **UNVERIFIED** | Not measurable: the run failed (`status = "failed"` or `failure.json` present); the field is null or missing; the denominator is zero; a required second run is absent; or a required manual confirmation has not been recorded |
+
+**Run handling:**
+1. Every run, including failed runs, is retained and sealed.
+2. A run that failed for an operational reason may be repeated with the same frozen inputs in a new output directory. The repetition is recorded.
+3. **A run that completed and produced any FAIL may not be repeated to replace that outcome.**
+4. Revisions to thresholds after any collection has started are prohibited. A threshold found to be ill-posed is recorded as a finding and goes to a founder decision.
+
+## 4. Gating requirements
+
+**CLAIM_BASIS of each measurement:** OBSERVED, from the probe report. Thresholds are ASSUMED (judgement fixed in advance).
+
+| ID | Measures | Report field(s) in `fa9d46d` | PASS iff |
+|---|---|---|---|
+| PR-1 | Historical coverage (bounded, FPR-02) | `history.bars.age_days_at_end`, `history.quotes.age_days_at_end`, `bars.longest_missing_slots`, `quotes.continuity_24h` | Both `age_days_at_end` ≥ 120 **and** `longest_missing_slots` ≤ 288 **and** `continuity_24h = "demonstrated"` |
+| PR-2 | Bid/ask availability, **sampled** (FPR-02) | `quotes.returned_share` (denominator: all 2,000 samples) | ≥ 0.99 |
+| PR-3 | Pagination and rate limits | `status`, `transport.requests`, `transport.wall_seconds`, `requests.jsonl` | `status = "collected"` and the request log is retained. (Accepted by GPT; unchanged.) |
+| PR-4 | Missing bars and defect accounting (FPR-03) | `bars.missing_share`, `bars.days_over_20pct_missing`, `bars.missing_runs_over_12`, `bars.defects` | `missing_share` ≤ 0.05 **and** `days_over_20pct_missing` ≤ 3 **and** `missing_runs_over_12` ≤ 3 **and** Σ `defects` ≤ 26 records |
+| PR-4b | Quote-derived bar prevalence (accepted; unchanged) | `bars.quote_derived_share`, `bars.majority_derived_share`, `bars.complete_12_bar_windows` | Both shares ≤ 0.50 and `complete_12_bar_windows` > 0 |
+| PR-5 | Quote validity and spread at λ = 10 s (FPR-04) | `quotes.latencies_seconds["10"].coverage`, `quotes.latencies_seconds["10"].spread_bps.p50` | `coverage` ≥ 0.95 **and** `p50` ≤ 25 bps |
+| PR-6 | Revision and snapshot integrity (FPR-05) | Run 2 `revision.changed_days`; both runs' `seal.json` verify | Both seals verify **and** the number of changed days ≤ 3 |
+| PR-7 | Fee provenance (accepted; clarified) | `fees.source_url`, `fees.sha256`, `fees.retrieved_utc`, plus a manual reading of the retained fee response recorded in the review | Fee response retained and the Tier 1 taker value read and recorded. **PR-7 cannot FAIL FD03.** A taker fee other than 25 bps updates v0.2 §5.6 and c_rt. |
+| PR-8 | Timestamp consistency (FPR-06) | `quotes.ordering_violations`, `bars.defects.nonascending` + `.duplicate` + `.misaligned` | `ordering_violations` = 0 **and** the bar timestamp defects sum to ≤ 26 records (0.1% of slots) |
+
+### Accounting definitions (FPR-03)
+
+- **Slot states:** each of the 25,920 slots is either VALID (exactly one record, on grid, in order, OHLC-consistent) or NON-VALID.
+- **Missing share:** `bars.missing_share` = NON-VALID / 25,920. Defective records are excluded from VALID, so they count as missing.
+- **Defects are counted twice, by design:** raw defect **records** are counted separately in `bars.defects`, by category. A defective record both makes its slot NON-VALID (PR-4 share) and is counted as a record (PR-4 and PR-8 caps).
+- **Fatal rows:** bars with invalid volume or trade count abort the run (integrity error), so the run is UNVERIFIED.
+
+### Quote denominators and timing (FPR-04)
+
+- **Coverage and size-share denominator:** all 2,000 samples, including samples whose bar slot is NON-VALID. This is conservative.
+- **Spread and size quantiles:** computed over valid quotes only, nearest rank.
+- **Timestamp:** the Alpaca quote `t`, with no latency correction. Ties resolve to the last quote in API order.
+- **First-quote delay:** first quote with t ≥ close within +120 s. Samples with none are censored (diagnostic D-4).
+
+## 5. Diagnostics (reported; never gating)
+
+| ID | Diagnostic | Field | Use |
+|---|---|---|---|
+| D-1 (= PR-4a) | Zero-volume share | `bars.zero_volume_share`, `bars.daily[*].zero_share` | Context for PR-4b |
+| D-2 | Cross-feed consistency: prevailing midpoint at the open of a quote-derived bar lies in [low, high] | `quotes.cross_feed_consistency`, `quotes.cross_feed_checked` | Retained as a diagnostic (FPR-06). Alpaca does not document exactly how quote-derived OHLC is constructed, so a threshold would test an undocumented semantic |
+| D-3 | Size coverage at $500 / $1,000 / $3,000 | `quotes.latencies_seconds["10"].both_sides_share_of_samples` | **FD04 trigger:** < 0.80 at $3,000 starts the notional fallback; it never fails FD03 |
+| D-4 | First-quote delay quantiles; censored count | `quotes.first_quote_delay_seconds` | FD10 (λ) |
+| — | Continuous quote coverage | Not directly measured | **CLAIM_BASIS = DERIVED.** Alpaca documents quote-derived bars for no-trade intervals, so a VALID bar implies quote activity in its slot. Continuous coverage is therefore inferred from PR-4, not observed. Sampled coverage (PR-2) is OBSERVED |
+
+## 6. FD03 decision rule
+
+1. **All gating requirements PASS:** Option A stands. Proceed to the pilot specification review (FB-04).
+2. **Any FAIL:** FD03 is REOPENED. Record the failed IDs and values, then evaluate Option B (Coinbase bars, Alpaca quotes) under a separate amendment. A FAIL in PR-2, PR-5 or PR-8 (quotes) is not cured by Option B; the fill model needs revision.
+3. **No FAIL, but any UNVERIFIED:** no decision. Resolve the cause (rerun under §3, or record the manual confirmation), then re-evaluate.
+4. **No silent substitution.** Coinbase is preserved as a potential future comparative source; Codex `64a846f` is retained.
+
+## 7. Known limits
+
+- Top-of-book only.
 - Displayed quotes do not establish executable fills.
-- Probe samples at evenly spaced bar closes are not signal times. The pilot (P-3) repeats the quote analysis at actual signal times.
-- The thresholds are judgement calls fixed in advance. Their purpose is to prevent post-hoc acceptance, not to be optimal.
+- 2,000 samples, about every 65 minutes, are not signal times. The pilot (P-3) repeats the quote analysis at actual signal times.
+- The thresholds are judgement calls fixed in advance. Their job is to prevent post-hoc acceptance, not to be optimal.
+- The quote-page budget (4 × 1,000 rows per ±120 s window) aborts the whole run if exceeded. If that happens, the result is UNVERIFIED and an implementation finding (see compatibility addendum CX-11).

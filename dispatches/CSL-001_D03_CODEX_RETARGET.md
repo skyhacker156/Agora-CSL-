@@ -9,6 +9,8 @@
 
 **FD03 = Option A: Alpaca v1beta3 for both bars and quotes, conditional on the feasibility probe.** If Alpaca fails any predefined threshold, FD03 is reopened and Option B evaluated. **No venue may be silently substituted.** Coinbase is preserved as a potential future comparative data source.
 
+**Status (COP-001.1):** implemented by Codex at `fa9d46d`. Reviewed in `reviews/CSL-001_FPR_RECONCILIATION.md` (CX-09 to CX-14). The thresholds are superseded by `pilot/FEASIBILITY_REQUIREMENTS.md` revision 3.
+
 ## II. Task for Codex
 
 Retarget the canonical feasibility probe to Alpaca so that it measures PR-1 to PR-8 in `pilot/FEASIBILITY_REQUIREMENTS.md`.

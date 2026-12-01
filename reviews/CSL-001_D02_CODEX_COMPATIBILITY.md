@@ -75,8 +75,10 @@ v0.2 is written for Option A. Option B needs a short §3 and §5 amendment. Opti
 
 **Founder decision (2026-11-30): FD03 = Option A, conditional on the probe.** Codex is to retarget the canonical probe to Alpaca (`dispatches/CSL-001_D03_CODEX_RETARGET.md`, which adds IR-09 and IR-10). If Alpaca fails a predefined threshold, FD03 is reopened for Option B. Coinbase is preserved for future comparative use.
 
+**Addendum (COP-001.1):** Codex `fa9d46d` adds the Alpaca probe. Its review continues as CX-09 to CX-14 in `reviews/CSL-001_FPR_RECONCILIATION.md`. Requirement inventory is now PR-1 to PR-8 with diagnostics D-1 to D-4, and IR-01 to IR-10.
+
 ## 6. Disposition
 
-- **Codex probe:** retained as the proposed canonical implementation. Not compatible with D02 until IR-01 and IR-02 are met (blocking and high), and IR-03 to IR-06 for full coverage.
+- **Codex probe (`64a846f`, Coinbase; historical assessment, superseded by `fa9d46d`):** retained as the proposed canonical implementation. Not compatible with D02 until IR-01 and IR-02 are met (blocking and high), and IR-03 to IR-06 for full coverage.
 - **Claude probe:** preserved as noncanonical (`pilot/noncanonical/claude_probe/`). It is not to be run as the feasibility record.
 - **No change** was made to either implementation. FD03 must be decided before Codex revises.

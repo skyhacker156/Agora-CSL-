@@ -15,6 +15,7 @@ CSL-001 compares simple exposure, SMA 20/50, the same strategy with one Sentinel
 - [Protocol candidate v0.2](protocols/CSL-001_v0.2.md) (supersedes [v0.1](protocols/CSL-001_v0.1.md), preserved)
 - [D02 finding reconciliation](reviews/CSL-001_D02_RECONCILIATION.md)
 - [Freeze blockers](reviews/CSL-001_FREEZE_BLOCKERS.md)
+- [Feasibility threshold reconciliation (FPR-01..07)](reviews/CSL-001_FPR_RECONCILIATION.md)
 - [ERG provenance](provenance/ERG_PROVENANCE.md)
 - [Feasibility requirements](pilot/FEASIBILITY_REQUIREMENTS.md), [Codex probe compatibility](reviews/CSL-001_D02_CODEX_COMPATIBILITY.md) and [pilot specification](pilot/PILOT_SPEC.md)
 - [Founder decisions](governance/DECISIONS.md)

@@ -6,7 +6,7 @@ Under the CSL-001 D02 release dispatch, Codex owns the canonical market-data fea
 
 | File | Content |
 |---|---|
-| `probe.py` | Alpaca v1beta3 crypto bars/quotes probe: standard library only, allowlisted unauthenticated GET, measurements PR-1 to PR-7 |
+| `probe.py` | Alpaca v1beta3 crypto bars/quotes probe: standard library only, allowlisted unauthenticated GET, measurements corresponding to an earlier PR-1 to PR-7 inventory (superseded by revision 3: PR-1 to PR-8, D-1 to D-4) |
 | `test_probe.py` | 11 offline tests: allowlist; no credentials or trading endpoints; no strategy or return identifiers; grid; quote validity; pagination; 429 retry; revision; seal |
 
 **Verification status:**

@@ -27,7 +27,7 @@ PR #1 is still a draft, with 0 comments and 0 reviews.
 
 ## 3. Key claims by evidence class
 
-| Claim | Class | Basis |
+| Claim | CLAIM_BASIS | Basis |
 |---|---|---|
 | Codex tests pass 6/6; plan-only mode makes no request | **OBSERVED** | Run by Claude, Python 3.13.18, detached worktree at `64a846f` |
 | Claude noncanonical probe tests pass 11/11 | **OBSERVED** | Offline, Python 3.13.18; never run against live data |
@@ -61,3 +61,38 @@ Claude wrote the v0.2 specification and the noncanonical probe. It must not be t
 2. **Two label vocabularies.** COP-001 §VI (OBSERVED … UNVERIFIED) and `evidence/README.md` (PROPOSED, ASSUMED, SOURCE-REVIEWED, COMPUTED, REPRODUCED, INDEPENDENTLY VERIFIED, INVALID, INCONCLUSIVE) differ. Claude uses the COP-001 classes for claims and the README labels for run records. The founder should decide whether to unify them.
 3. **Thresholds before data.** GPT should accept or amend `pilot/FEASIBILITY_REQUIREMENTS.md` §2 in its D02 closure, before Codex's Alpaca probe is run.
 4. **E21/E22 files.** These are needed from the founder for FD08 Path A (FB-02).
+
+---
+
+## 6. COP-001.1 update (2026-11-30 ET)
+
+**Baseline acknowledgement** (OBSERVED, `git ls-remote` before work):
+
+| Reference | COP-001.1 value | Remote before this commit | Note |
+|---|---|---|---|
+| `main` | `310da9a` | `310da9a` | Unchanged |
+| Claude D02 | `428025b` | `428025b` | Unchanged; this commit advances it |
+| Codex Coinbase | `64a846f` | Ancestor of `fa9d46d` | Preserved at its original path |
+| **Codex Alpaca** | (not listed) | **`fa9d46d`** | **Newer than COP-001.1.** Acknowledged, read and tested read-only (12/12, OBSERVED) before being relied on |
+
+**Assignments (COP-001.1 §VI, Claude):**
+
+| Assignment | Done in |
+|---|---|
+| Bounded feasibility amendments | `pilot/FEASIBILITY_REQUIREMENTS.md` revision 3: every gating threshold mapped to an `fa9d46d` report field; PASS/FAIL/UNVERIFIED defined |
+| FPR-01 to FPR-07 reconciliation matrix | `reviews/CSL-001_FPR_RECONCILIATION.md` (plus Codex interface notes CX-09 to CX-14) |
+| Stale PR and IR references updated to the full inventory (PR-1 to PR-8, D-1 to D-4; IR-01 to IR-10) | Blockers, run instructions, D02 return, compatibility, D03 dispatch, noncanonical README |
+| Decision-register header statuses corrected | `governance/DECISIONS.md` revision 4 |
+| FD08 recorded as pending confirmation | `governance/DECISIONS.md`, `reviews/CSL-001_FREEZE_BLOCKERS.md` FB-02 |
+| Two evidence fields defined (§IV) | `evidence/README.md` |
+
+**Item resolved:** §5 item 2 (the two label vocabularies) is settled by COP-001.1 §IV. Both fields are kept and defined.
+
+**EVIDENCE_LIFECYCLE of the main artifacts:**
+
+| Artifact | EVIDENCE_LIFECYCLE |
+|---|---|
+| ERG definition | PROPOSED |
+| v0.2 protocol | PROPOSED |
+| Feasibility requirements revision 3 | PROPOSED (awaiting GPT acceptance) |
+| Codex `fa9d46d` probe | SOURCE-REVIEWED (Claude, read-only; synthetic tests only) |
