@@ -15,3 +15,8 @@ All listed risks open until evidence closes them.
 | T10 | Reviewer dependence | Exposure statements and independent recomputation |
 | T11 | Regime dependence | Predeclared chronological splits; no broad generalization |
 | T12 | Complexity sprawl | Single mechanism; new hypotheses require separate protocol |
+| T13 | Thin-venue quotes and top-of-book size | Quote validity/size rules (v0.2 §5); probe PR-5; notional fallback (FD04) |
+| T14 | Label-return dependence through volatility regimes | Studentised statistic plus circular-shift null (v0.2 §8.3) |
+| T15 | Component provenance overstated | ERG labelled PROPOSED; claim limited to component efficacy (FD08) |
+| T16 | Freeze record circularity or backdating | Manifest, then OTS, then record-commit sequence (v0.2 §12) |
+| T17 | Pilot leaks outcome information | Output whitelist; random-episode dispersion only; prohibition tests (PILOT_SPEC §3, §5) |
